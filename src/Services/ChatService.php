@@ -18,6 +18,7 @@ use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Repositories\MessageRepository;
 use Asignua\FilamentChat\Repositories\ReactionRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Mentions;
@@ -26,6 +27,7 @@ use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
@@ -39,6 +41,9 @@ use Throwable;
  */
 class ChatService
 {
+    /** How many people the mentionables resolver is asked for per "@" handle of a message. */
+    private const int MENTION_LOOKUP = 20;
+
     public function __construct(
         private readonly ConversationRepository $conversations,
         private readonly MessageRepository $messages,
@@ -67,15 +72,21 @@ class ChatService
         }
 
         $mentions = $this->mentionsIn($conversation, $author, $data->body);
+        // Mentioned people who may view the record but are not in yet join with the message (and so hear of it).
+        $newcomers = $joins ? $this->newcomers($conversation, $mentions) : [];
 
         // Only a message of this very conversation can be answered — the ulid comes from the client.
         $replyTo = ChatConfig::replies() && $data->replyTo !== null
             ? $this->messages->findInConversation($conversation, $data->replyTo)
             : null;
 
-        $message = DB::transaction(function () use ($conversation, $author, $authorId, $joins, $data, $mentions, $replyTo, $inTransaction): Message {
+        $message = DB::transaction(function () use ($conversation, $author, $authorId, $joins, $newcomers, $data, $mentions, $replyTo, $inTransaction): Message {
             if ($joins) {
                 $this->conversations->join($conversation, $authorId);
+            }
+
+            foreach ($newcomers as $id) {
+                $this->conversations->join($conversation, $id);
             }
 
             $message = $this->messages->create($conversation, $author, $data, $mentions, $replyTo?->id);
@@ -141,11 +152,18 @@ class ChatService
         $before = $message->mentionIds();
         $mentions = $this->mentionsIn($conversation, $user, $body);
 
-        $this->messages->update($message, $body, $mentions);
+        $added = array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $before)));
+        $newcomers = RecordAccess::decides($conversation) ? $this->newcomers($conversation, $added) : [];
+
+        DB::transaction(function () use ($conversation, $message, $body, $mentions, $newcomers): void {
+            foreach ($newcomers as $id) {
+                $this->conversations->join($conversation, $id);
+            }
+
+            $this->messages->update($message, $body, $mentions);
+        });
 
         $this->broadcast($conversation, $this->conversations->activeMemberKeys($conversation));
-
-        $added = array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $before)));
 
         if ($added !== [] && ChatConfig::databaseNotifications()) {
             $members = $this->conversations->audience($conversation, RecordAccess::NOTIFY);
@@ -162,7 +180,40 @@ class ChatService
     }
 
     /**
-     * Active members (but the author) mentioned in the text by name.
+     * Whom an add-on's mentionables resolver ({@see ChatManager::mentionablesUsing()}) offers for the term in a record
+     * conversation: never the author, and only those {@see RecordAccess} lets view it — nobody where no record-access
+     * resolver decides, so a mention never opens a participants-only conversation to someone. At most `$limit`.
+     *
+     * @return Collection<int, Model>
+     */
+    public function mentionables(Conversation $conversation, Model $author, string $term, int $limit): Collection
+    {
+        $resolver = app(ChatManager::class)->mentionablesResolver();
+
+        if ($resolver === null || $limit < 1 || !RecordAccess::decides($conversation)) {
+            return new Collection;
+        }
+
+        $people = [];
+
+        foreach ($resolver($conversation, $author, $term, $limit) as $person) {
+            if (count($people) >= $limit) {
+                break;
+            }
+
+            if (!Keys::same($person->getKey(), $author->getKey())
+                && !Keys::in($person->getKey(), array_map(fn (Model $p): int|string => $p->getKey(), $people))
+                && RecordAccess::allows($conversation, $person, RecordAccess::VIEW)) {
+                $people[] = $person;
+            }
+        }
+
+        return new Collection($people);
+    }
+
+    /**
+     * People (but the author) mentioned in the text by name: the active members and, in a record conversation an
+     * add-on decides about, whom its mentionables resolver finds for each "@" handle among those who may view it.
      *
      * @return list<int|string>
      */
@@ -180,7 +231,31 @@ class ChatService
             }
         }
 
+        foreach (Mentions::handles($body) as $handle) {
+            foreach ($this->mentionables($conversation, $author, $handle, self::MENTION_LOOKUP) as $person) {
+                $people[$person->getKey()] ??= ChatUsers::name($person);
+            }
+        }
+
         return Mentions::find($body, $people);
+    }
+
+    /**
+     * Of the mentioned people, those not in the conversation now (never joined or left).
+     *
+     * @param list<int|string> $mentions
+     *
+     * @return list<int|string>
+     */
+    private function newcomers(Conversation $conversation, array $mentions): array
+    {
+        if ($mentions === []) {
+            return [];
+        }
+
+        $members = $this->conversations->activeMemberIds($conversation);
+
+        return array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $members)));
     }
 
     /**

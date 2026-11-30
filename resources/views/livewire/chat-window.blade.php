@@ -573,7 +573,9 @@
                         @endif
                         {{--
                             "@" opens the list of members (data-people — re-read on every keystroke, so
-                            switching conversations needs no re-init); ↑/↓ + Enter/Tab pick, Esc closes.
+                            switching conversations needs no re-init) or, when they are looked up remotely, asks
+                            searchMentions() as one types (debounced; a stale answer is dropped); ↑/↓ + Enter/Tab
+                            pick, Esc closes.
                             ↑ in an empty composer edits one's latest message, Esc cancels editing.
                         --}}
                         <div
@@ -584,6 +586,8 @@
                                 items: [],
                                 index: 0,
                                 start: 0,
+                                timer: null,
+                                ticket: 0,
                                 people() {
                                     try { return JSON.parse(this.$root.dataset.people || '[]') } catch (e) { return [] }
                                 },
@@ -596,12 +600,23 @@
                                     const el = this.$refs.input
                                     const before = el.value.slice(0, el.selectionStart)
                                     const match = before.match(/(^|\s)@([^@\n]{0,40})$/u)
+                                    const ticket = ++this.ticket
+                                    clearTimeout(this.timer)
                                     if (! match) { this.open = false; return }
-                                    const query = match[2].toLowerCase()
-                                    this.items = this.people().filter((person) => person.name.toLowerCase().includes(query))
                                     this.start = el.selectionStart - match[2].length - 1
-                                    this.index = 0
-                                    this.open = this.items.length > 0
+                                    @if ($mentionsRemote)
+                                        this.timer = setTimeout(() => this.$wire.searchMentions(match[2]).then((people) => {
+                                            if (ticket !== this.ticket) return
+                                            this.items = Array.isArray(people) ? people : []
+                                            this.index = 0
+                                            this.open = this.items.length > 0
+                                        }), 250)
+                                    @else
+                                        const query = match[2].toLowerCase()
+                                        this.items = this.people().filter((person) => person.name.toLowerCase().includes(query))
+                                        this.index = 0
+                                        this.open = this.items.length > 0
+                                    @endif
                                 },
                                 pick(name) {
                                     const el = this.$refs.input
@@ -671,7 +686,7 @@
                                 x-on:input="resize(); scan(); $dispatch('{{ ChatWindow::EVENT_TYPING }}')"
                                 x-on:paste="$dispatch('{{ ChatWindow::EVENT_PASTE }}', { event: $event })"
                                 x-on:click="scan()"
-                                x-on:blur="open = false"
+                                x-on:blur="open = false; ticket++"
                                 dir="auto"
                                 placeholder="{{ __('filament-chat::chat.placeholder') }}"
                                 title="{{ __('filament-chat::chat.enter_hint') }}"

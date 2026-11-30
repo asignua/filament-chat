@@ -83,6 +83,9 @@ final class ChatManager
     /** @var (Closure(Conversation, Model, string): bool)|null who may do what in a record conversation (see RecordAccess) */
     private ?Closure $recordAccess = null;
 
+    /** @var (Closure(Conversation, Model, string, int): iterable<Model>)|null whom "@" offers in a record conversation */
+    private ?Closure $mentionables = null;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -178,6 +181,27 @@ final class ChatManager
     public function recordAccessResolver(): ?Closure
     {
         return $this->recordAccess;
+    }
+
+    /**
+     * An add-on (Chat Pro) offers people beyond the members to "@" in a record conversation — the closure gets the
+     * conversation, the author, the typed term and at most how many to return, and returns those who may view the
+     * record (the chat still keeps only those {@see RecordAccess} lets view it). A mentioned one of them joins the
+     * conversation. Null — the members only, as in a group. Installation-wide, like the record-access resolver.
+     *
+     * @param (Closure(Conversation $conversation, Model $author, string $term, int $limit): iterable<Model>)|null $resolver
+     */
+    public function mentionablesUsing(?Closure $resolver): void
+    {
+        $this->mentionables = $resolver;
+    }
+
+    /**
+     * @return (Closure(Conversation, Model, string, int): iterable<Model>)|null
+     */
+    public function mentionablesResolver(): ?Closure
+    {
+        return $this->mentionables;
     }
 
     public function multiplePanelsAllowed(): bool

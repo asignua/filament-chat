@@ -42,12 +42,15 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
+use LogicException;
 
 /**
  * The chat window: conversation list, the open conversation's feed and the
@@ -481,13 +484,27 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         }
 
         try {
-            $message = app(ChatService::class)->send($conversation, $user, MessageData::fromArray([
+            $data = MessageData::fromArray([
                 'body' => $this->body,
                 'reference_type' => $this->referenceType,
                 'reference_id' => $this->referenceId,
                 'reply_to' => $this->replyingTo,
                 'allow_empty' => $this->canSendWithoutBody(),
-            ]), fn (Message $message) => $this->beforeMessageCommit($message));
+            ]);
+            $store = fn (Conversation $into): Message => app(ChatService::class)->send($into, $user, $data, fn (Message $message) => $this->beforeMessageCommit($message));
+
+            // A draft is stored by its first message, in the message's transaction: a failed send leaves no empty
+            // conversation behind. Several first senders at once can deadlock (MySQL) — that is retried.
+            if ($conversation->exists) {
+                $message = $store($conversation);
+            } else {
+                [$conversation, $message] = DB::transaction(function () use ($conversation, $user, $store): array {
+                    $stored = $this->persistDraft($conversation, $user);
+
+                    return [$stored, $store($stored)];
+                }, attempts: 3);
+                $this->conversation = $conversation->ulid;
+            }
         } catch (InvalidArgumentException $e) {
             Notification::make()->title($e->getMessage())->danger()->send();
 
@@ -984,6 +1001,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             }
         }
 
+        $mentionsRemote = ChatConfig::mentions() && $current !== null && $this->mentionsRemote($current);
+
         // One query per reference type for the whole feed, not one per message.
         $messageReferences = $references->presentMany(
             $messages->mapWithKeys(fn (Message $message): array => [$message->id => [$message->reference_type, $message->reference_id]])->all(),
@@ -1020,14 +1039,11 @@ class ChatWindow extends Component implements HasActions, HasSchemas
                 : [],
             // key → name of everyone in the conversation: mentions in messages are highlighted by it.
             'names' => $names,
-            // Whom "@" offers in the composer: active members but me — all of them, the list scrolls.
-            'mentionable' => ChatConfig::mentions() && $current !== null && $user !== null
-                ? array_values($current->participants
-                    ->filter(fn ($participant): bool => $participant->isActive() && !Keys::same($participant->user_id, $user->getKey()) && $participant->user !== null)
-                    ->map(fn ($participant): array => ['key' => $participant->user_id, 'name' => $names[$participant->user_id], 'avatar' => $avatars[$participant->user_id] ?? null])
-                    ->sortBy('name')
-                    ->all())
+            // Whom "@" offers in the composer — or, when they are looked up as one types, nobody up front.
+            'mentionable' => ChatConfig::mentions() && $current !== null && $user !== null && !$mentionsRemote
+                ? $this->mentionCandidates($current, $user, '')
                 : [],
+            'mentionsRemote' => $mentionsRemote,
             'avatars' => $avatars,
             'presence' => $presence,
             'onlineCount' => $onlineCount,
@@ -1037,11 +1053,11 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             // Explicit flags: an action rendered already in mount() is shown disabled
             // by Filament rather than hidden, so the group buttons render only on these.
             'canManage' => ChatConfig::groups() && $current !== null && Gate::allows('update', $current),
-            'canLeave' => $current !== null && Gate::allows(ConversationPolicy::LEAVE, $current),
-            'canMute' => $current !== null && Gate::allows(ConversationPolicy::MUTE, $current),
+            'canLeave' => $current !== null && $current->exists && Gate::allows(ConversationPolicy::LEAVE, $current),
+            'canMute' => $current !== null && $current->exists && Gate::allows(ConversationPolicy::MUTE, $current),
             'muted' => $user !== null ? array_fill_keys(app(ConversationRepository::class)->mutedConversationIds($user), true) : [],
             'canAttach' => !$references->isEmpty(),
-            'members' => $current !== null && $current->isMultiParty()
+            'members' => $current !== null && $current->exists && $current->isMultiParty()
                 ? app(ConversationRepository::class)->activeMembers($current)
                 : collect(),
             'pendingReference' => $references->present($this->referenceType, $this->referenceId),
@@ -1112,6 +1128,88 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     protected function conversationChanged(?string $from, ?string $to): void {}
 
     /**
+     * Extension seam: the conversation shown while none is open — typically a record's, not stored yet
+     * ({@see ConversationRepository::draftForSubject()}). Shown only if the person may view it; its first message
+     * stores it through {@see persistDraft()}. Default: none.
+     */
+    protected function draftConversation(): ?Conversation
+    {
+        return null;
+    }
+
+    /**
+     * Extension seam: store the draft (its first message is being sent) and return the stored conversation —
+     * {@see ConversationRepository::createForSubject()}, which returns the one a parallel first message stored.
+     * Runs inside the message's transaction. Required when {@see draftConversation()} returns a draft.
+     */
+    protected function persistDraft(Conversation $draft, Model $author): Conversation
+    {
+        throw new LogicException(static::class.' shows a draft conversation but does not override persistDraft().');
+    }
+
+    /**
+     * Extension seam: are the people "@" offers looked up as one types ({@see searchMentions()}) rather than sent
+     * with the page? Default: in a record conversation once an add-on registered a mentionables resolver.
+     */
+    protected function mentionsRemote(Conversation $conversation): bool
+    {
+        return $conversation->isRecord() && app(ChatManager::class)->mentionablesResolver() !== null;
+    }
+
+    /**
+     * Extension seam: whom "@" offers for the term. Looked up remotely — the mentionables resolver's people who may
+     * view the record (at most 20); otherwise the active members but me, all of them (the list scrolls).
+     *
+     * @return list<array{key: int|string, name: string, avatar: string|null}>
+     */
+    protected function mentionCandidates(Conversation $conversation, Model $me, string $term): array
+    {
+        if ($this->mentionsRemote($conversation)) {
+            return array_values(app(ChatService::class)->mentionables($conversation, $me, $term, 20)
+                ->map(fn (Model $person): array => [
+                    'key' => $person->getKey(),
+                    'name' => ChatUsers::name($person),
+                    'avatar' => ChatConfig::avatars() ? ChatUsers::avatar($person) : null,
+                ])
+                ->all());
+        }
+
+        $people = [];
+
+        foreach ($conversation->participants as $participant) {
+            $person = $participant->user;
+
+            if ($person !== null && $participant->isActive() && !Keys::same($participant->user_id, $me->getKey())) {
+                $people[] = [
+                    'key' => $participant->user_id,
+                    'name' => ChatUsers::name($person),
+                    'avatar' => ChatConfig::avatars() ? ChatUsers::avatar($person) : null,
+                ];
+            }
+        }
+
+        return array_values(collect($people)->sortBy('name')->all());
+    }
+
+    /**
+     * The composer's "@" asks as one types, when the people are looked up remotely ({@see mentionsRemote()}).
+     *
+     * @return list<array{key: int|string, name: string, avatar: string|null}>
+     */
+    #[Renderless]
+    public function searchMentions(string $term): array
+    {
+        $conversation = $this->current();
+        $me = ChatUsers::current();
+
+        if (!ChatConfig::mentions() || $conversation === null || $me === null || !$this->mentionsRemote($conversation)) {
+            return [];
+        }
+
+        return $this->mentionCandidates($conversation, $me, mb_substr($term, 0, 40));
+    }
+
+    /**
      * Extension seam: shape every query that loads the feed's messages — eager-load relations,
      * or include what a global scope hides (`withTrashed()` for soft deletes). Applied to the
      * page, the counts behind "load older" and the unread line, jumps and the read pointer alike,
@@ -1179,12 +1277,19 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     }
 
     /**
-     * The open conversation — only if the person may see it (the ulid comes from the client).
+     * The open conversation — only if the person may see it (the ulid comes from the client). With none open, the
+     * draft ({@see draftConversation()}) if there is one the person may see.
      */
     protected function current(): ?Conversation
     {
         if ($this->conversation === null) {
-            return null;
+            $draft = $this->draftConversation();
+
+            if ($draft === null || !Gate::allows('view', $draft)) {
+                return null;
+            }
+
+            return $draft->exists ? $draft->loadMissing('participants.user') : $draft->setRelation('participants', new Collection);
         }
 
         $conversation = app(ConversationRepository::class)->findByUlid($this->conversation);
@@ -1203,7 +1308,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     {
         $user = ChatUsers::current();
 
-        if ($conversation === null || $user === null) {
+        if ($conversation === null || !$conversation->exists || $user === null) {
             return new Collection;
         }
 
@@ -1215,7 +1320,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     private function markRead(Conversation $conversation): void
     {
-        if (!$this->isViewed()) {
+        if (!$this->isViewed() || !$conversation->exists) {
             return;
         }
 

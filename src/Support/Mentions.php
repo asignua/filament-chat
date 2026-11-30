@@ -38,6 +38,25 @@ final class Mentions
     }
 
     /**
+     * The word after each "@" (not glued to a word before — an e-mail address), the first spelling of each,
+     * case-insensitively unique: what to look people up by when they are not all known in advance.
+     *
+     * @return list<string>
+     */
+    public static function handles(string $body, int $limit = 10): array
+    {
+        preg_match_all('~(?<![\p{L}\p{N}_])@([\p{L}\p{N}_]+)~u', $body, $matches);
+
+        $handles = [];
+
+        foreach ($matches[1] as $handle) {
+            $handles[mb_strtolower($handle)] ??= $handle;
+        }
+
+        return array_slice(array_values($handles), 0, max(0, $limit));
+    }
+
+    /**
      * Wraps the mentions in already escaped HTML; one's own name gets an extra class.
      *
      * @param array<int|string, string> $people key → name (the message's mentions)
