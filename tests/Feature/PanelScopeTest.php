@@ -6,6 +6,7 @@ namespace Asignua\FilamentChat\Tests\Feature;
 
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
+use Asignua\FilamentChat\Services\ChatService;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Tests\Concerns\WithVolunteerPanel;
@@ -56,5 +57,18 @@ class PanelScopeTest extends TestCase
         Filament::setCurrentPanel('volunteer');
         $this->assertSame($old->id, $this->direct($a, $b)->id);
         $this->assertSame([$old->id], app(ConversationRepository::class)->listFor($a)->modelKeys());
+    }
+
+    public function test_reading_and_editing_act_only_on_the_current_panels_conversations(): void
+    {
+        [$a, $b] = [$this->user(['name' => 'Vol A']), $this->user(['name' => 'Vol B'])];
+        $inAdmin = $this->direct($a, $b);
+        $message = $this->send($inAdmin, $a, 'hi');
+        Filament::setCurrentPanel('volunteer');
+        $this->assertFalse(app(ChatService::class)->markRead($inAdmin, $b, $message->id));
+        $this->assertFalse(Gate::forUser($a)->allows('update', $message->fresh()));
+        Filament::setCurrentPanel('admin');
+        $this->assertTrue(app(ChatService::class)->markRead($inAdmin, $b, $message->id));
+        $this->assertTrue(Gate::forUser($a)->allows('update', $message->fresh()));
     }
 }

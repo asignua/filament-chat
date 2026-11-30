@@ -9,13 +9,16 @@ use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\PanelScope;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * A conversation is seen by its members only — admins included. Whoever left
  * a group sees the history up to leaving but cannot write. A group's title and
- * members are managed by its creator.
+ * members are managed by its creator. Who may view and write into a record
+ * conversation is decided by an add-on when it registered a resolver
+ * ({@see RecordAccess}); without one its participants, as in a group.
  */
 class ConversationPolicy
 {
@@ -37,7 +40,13 @@ class ConversationPolicy
 
     public function view(Model $user, Conversation $conversation): bool
     {
-        return Tenancy::owns($conversation) && PanelScope::owns($conversation) && $this->conversations->participant($conversation, $user) !== null;
+        if (!Tenancy::owns($conversation) || !PanelScope::owns($conversation)) {
+            return false;
+        }
+
+        return RecordAccess::decides($conversation)
+            ? RecordAccess::allows($conversation, $user, RecordAccess::VIEW)
+            : $this->conversations->participant($conversation, $user) !== null;
     }
 
     public function create(Model $user): bool
@@ -47,7 +56,14 @@ class ConversationPolicy
 
     public function send(Model $user, Conversation $conversation): bool
     {
-        return Tenancy::owns($conversation) && PanelScope::owns($conversation) && ($this->conversations->participant($conversation, $user)?->isActive() ?? false);
+        if (!Tenancy::owns($conversation) || !PanelScope::owns($conversation)) {
+            return false;
+        }
+
+        // May write into a record conversation: joins it on writing (ChatService::send()).
+        return RecordAccess::decides($conversation)
+            ? RecordAccess::allows($conversation, $user, RecordAccess::SEND)
+            : $this->isActiveMember($user, $conversation);
     }
 
     public function update(Model $user, Conversation $conversation): bool
@@ -59,12 +75,26 @@ class ConversationPolicy
 
     public function leave(Model $user, Conversation $conversation): bool
     {
-        return $conversation->isMultiParty() && $this->send($user, $conversation);
+        return $conversation->isMultiParty() && $this->send($user, $conversation) && $this->memberOfRecord($user, $conversation);
     }
 
     public function mute(Model $user, Conversation $conversation): bool
     {
-        return ChatConfig::mute() && $this->send($user, $conversation);
+        return ChatConfig::mute() && $this->send($user, $conversation) && $this->memberOfRecord($user, $conversation);
+    }
+
+    private function isActiveMember(Model $user, Conversation $conversation): bool
+    {
+        return $this->conversations->participant($conversation, $user)?->isActive() ?? false;
+    }
+
+    /**
+     * Leaving and muting need membership: where the resolver decides, "may write" does not imply it. Elsewhere `send`
+     * has already checked it — no second query.
+     */
+    private function memberOfRecord(Model $user, Conversation $conversation): bool
+    {
+        return !RecordAccess::decides($conversation) || $this->isActiveMember($user, $conversation);
     }
 
     /**

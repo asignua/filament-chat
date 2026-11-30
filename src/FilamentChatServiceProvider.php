@@ -18,6 +18,7 @@ use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Presence;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Filament\PanelRegistry;
 use Filament\Support\Assets\Css;
@@ -60,6 +61,8 @@ class FilamentChatServiceProvider extends PackageServiceProvider
         $this->app->singleton(MessageRepository::class);
         $this->app->singleton(ReactionRepository::class);
         $this->app->singleton(ChatService::class);
+        // The records RecordAccess looked up, for one request (fresh per Octane request and queued job).
+        $this->app->scoped(RecordAccess::class);
     }
 
     public function packageBooted(): void

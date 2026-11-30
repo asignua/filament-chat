@@ -14,6 +14,7 @@ use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\PanelScope;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -224,7 +225,7 @@ class ConversationRepository
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_group'));
         }
 
-        if (!Tenancy::owns($conversation)) {
+        if (!Tenancy::owns($conversation) || !PanelScope::owns($conversation)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
@@ -361,13 +362,24 @@ class ConversationRepository
     }
 
     /**
-     * Broadcast keys of the active members — the socket recipients.
+     * The active members who may do that ({@see RecordAccess}): all of them unless an add-on decides about this
+     * record conversation — who hears of a message by socket (LIST) or bell (NOTIFY).
+     *
+     * @return \Illuminate\Support\Collection<int, Model>
+     */
+    public function audience(Conversation $conversation, string $ability): \Illuminate\Support\Collection
+    {
+        return RecordAccess::filter($conversation, $this->activeMembers($conversation), $ability);
+    }
+
+    /**
+     * Broadcast keys of the active members who may see the conversation listed — the socket recipients.
      *
      * @return list<string>
      */
     public function activeMemberKeys(Conversation $conversation): array
     {
-        return array_values($this->activeMembers($conversation)
+        return array_values($this->audience($conversation, RecordAccess::LIST)
             ->map(fn (Model $user): string => ChatUsers::broadcastKey($user))
             ->all());
     }
@@ -383,7 +395,8 @@ class ConversationRepository
     /**
      * A person's conversations (including groups they left — the history
      * stays; a left record conversation is read on the record's page),
-     * freshest first. Search by group title or any member's name.
+     * freshest first. Search by group title or any member's name. Without
+     * those an add-on's resolver keeps out of the list (RecordAccess::LIST).
      *
      * @return Collection<int, Conversation>
      */
@@ -391,9 +404,12 @@ class ConversationRepository
     {
         $words = preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $columns = ChatUsers::searchColumns();
+        // [] without a resolver (no query): the query stays that of 1.11.
+        $denied = RecordAccess::deniedIds($user, RecordAccess::LIST);
 
         return $this->query()
             ->whereHas('participants', fn (Builder $query): Builder => $query->where('user_id', $user->getKey()))
+            ->when($denied !== [], fn (Builder $query): Builder => $query->whereKeyNot($denied))
             // Record conversations only exist with the subject columns; without them the query stays that of 1.11.
             ->when(ChatConfig::subjectsAvailable(), fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
                 ->where('type', '!=', ConversationType::Record)
@@ -536,7 +552,8 @@ class ConversationRepository
     }
 
     /**
-     * Other people's unread messages in conversations the person is in now.
+     * Other people's unread messages in conversations the person is in now (and, where an add-on decides, may see
+     * listed).
      */
     private function unreadQuery(Model $user): QueryBuilder
     {
@@ -555,6 +572,12 @@ class ConversationRepository
             ->where(fn (QueryBuilder $query): QueryBuilder => $query
                 ->whereNull('p.last_read_message_id')
                 ->orWhereColumn('m.id', '>', 'p.last_read_message_id'));
+
+        $denied = RecordAccess::deniedIds($user, RecordAccess::LIST);
+
+        if ($denied !== []) {
+            $query->whereNotIn('m.conversation_id', $denied);
+        }
 
         if (Tenancy::active() || Tenancy::closed() || PanelScope::active()) {
             $query->join(ChatConfig::table('conversations').' as c', 'c.id', '=', 'm.conversation_id');

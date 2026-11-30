@@ -22,6 +22,7 @@ use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Mentions;
 use Asignua\FilamentChat\Support\PanelScope;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -54,7 +55,14 @@ class ChatService
     {
         $this->ensureInTenant($conversation);
 
-        if (!($this->conversations->participant($conversation, $author)?->isActive() ?? false)) {
+        // Where an add-on decides about a record conversation, whoever may write into it joins it by writing (in the
+        // message's transaction); elsewhere only an active member writes.
+        $joins = RecordAccess::decides($conversation);
+        $authorId = ChatUsers::key($author->getKey());
+
+        if ($joins
+            ? $authorId === null || !RecordAccess::allows($conversation, $author, RecordAccess::SEND)
+            : !($this->conversations->participant($conversation, $author)?->isActive() ?? false)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
@@ -65,7 +73,11 @@ class ChatService
             ? $this->messages->findInConversation($conversation, $data->replyTo)
             : null;
 
-        $message = DB::transaction(function () use ($conversation, $author, $data, $mentions, $replyTo, $inTransaction): Message {
+        $message = DB::transaction(function () use ($conversation, $author, $authorId, $joins, $data, $mentions, $replyTo, $inTransaction): Message {
+            if ($joins) {
+                $this->conversations->join($conversation, $authorId);
+            }
+
             $message = $this->messages->create($conversation, $author, $data, $mentions, $replyTo?->id);
 
             if ($inTransaction !== null) {
@@ -82,12 +94,14 @@ class ChatService
 
         $this->broadcast(
             $conversation,
-            array_values($members->map(fn (Model $member): string => ChatUsers::broadcastKey($member))->all()),
+            array_values(RecordAccess::filter($conversation, $members, RecordAccess::LIST)->map(fn (Model $member): string => ChatUsers::broadcastKey($member))->all()),
             $message,
             $author,
         );
 
         if (ChatConfig::databaseNotifications()) {
+            // Only those an add-on lets be notified about a record conversation (a mention included).
+            $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
             // Someone detached from the tenant since is still a member of the conversation, but gets no text of it.
             $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
             $muted = $this->conversations->mutedMemberIds($conversation);
@@ -134,7 +148,7 @@ class ChatService
         $added = array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $before)));
 
         if ($added !== [] && ChatConfig::databaseNotifications()) {
-            $members = $this->conversations->activeMembers($conversation);
+            $members = $this->conversations->audience($conversation, RecordAccess::NOTIFY);
             $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
 
             foreach ($members as $member) {
@@ -180,7 +194,7 @@ class ChatService
      */
     public function markRead(Conversation $conversation, Model $user, int $messageId): bool
     {
-        if (!Tenancy::owns($conversation)) {
+        if (!Tenancy::owns($conversation) || !PanelScope::owns($conversation)) {
             return false;
         }
 
@@ -198,7 +212,8 @@ class ChatService
             if ($authors !== []) {
                 $model = ChatConfig::userModel();
 
-                foreach ($model::query()->whereKey($authors)->get() as $author) {
+                // Authors an add-on no longer lets see the record conversation hear nothing of it.
+                foreach (RecordAccess::filter($conversation, $model::query()->whereKey($authors)->get()->values(), RecordAccess::LIST) as $author) {
                     $keys[] = ChatUsers::broadcastKey($author);
                 }
             }
@@ -293,7 +308,8 @@ class ChatService
         $this->ensureInTenant($conversation);
 
         if ($message->conversation_id !== $conversation->id
-            || !($this->conversations->participant($conversation, $user)?->isActive() ?? false)) {
+            || !($this->conversations->participant($conversation, $user)?->isActive() ?? false)
+            || !RecordAccess::allows($conversation, $user, RecordAccess::SEND)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 

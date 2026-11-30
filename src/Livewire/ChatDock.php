@@ -9,9 +9,11 @@ use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Repositories\MessageRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Presence;
 use Asignua\FilamentChat\Support\Realtime;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -44,7 +46,8 @@ class ChatDock extends Component
 
     /**
      * Browser event: a new message from someone else — `{conversation, message, open, muted}`; `open` — that conversation is
-     * on the screen (the browser alone knows whether the tab is visible), `muted` — the person muted it (stay silent).
+     * on the screen (the browser alone knows whether the tab is visible), `muted` — the person muted it, or an add-on does
+     * not let them be notified about it (stay silent).
      * Without a socket: the counter grew (muted conversations do not count), `conversation` and `message` empty.
      */
     public const string EVENT_INCOMING = 'filament-chat-incoming';
@@ -133,13 +136,16 @@ class ChatDock extends Component
 
         // On the screen: in the open slide-over, or in the Chat page's own window (the counter is quiet there).
         $onScreen = $this->conversation === $ulid && ($this->panelOpen || $this->quiet);
-        $conversation = ChatConfig::mute() || (!$this->quiet && ChatConfig::toasts() && !$onScreen)
+        $conversation = ChatConfig::mute() || app(ChatManager::class)->recordAccessResolver() !== null || (!$this->quiet && ChatConfig::toasts() && !$onScreen)
             ? app(ConversationRepository::class)->findByUlid($ulid)
             : null;
-        $muted = $conversation !== null && app(ConversationRepository::class)->isMuted($conversation, $user);
+        $muted = $conversation !== null && (
+            (RecordAccess::decides($conversation) && !RecordAccess::allows($conversation, $user, RecordAccess::NOTIFY))
+            || app(ConversationRepository::class)->isMuted($conversation, $user)
+        );
         $this->dispatch(self::EVENT_INCOMING, conversation: $ulid, message: $messageUlid, open: $onScreen, muted: $muted);
 
-        // A muted conversation gets no toast (a mention still reaches the bell).
+        // A muted conversation gets no toast (a mention still reaches the bell), nor one the person is not notified about.
         if ($this->quiet || !ChatConfig::toasts() || $onScreen || $muted) {
             return;
         }

@@ -80,6 +80,9 @@ final class ChatManager
     /** Whether an add-on (Chat Pro) lifted the one-panel rule; per application, not static, so tests stay isolated. */
     private bool $multiplePanels = false;
 
+    /** @var (Closure(Conversation, Model, string): bool)|null who may do what in a record conversation (see RecordAccess) */
+    private ?Closure $recordAccess = null;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -154,6 +157,27 @@ final class ChatManager
     public function panelScoped(): bool
     {
         return $this->panelScope;
+    }
+
+    /**
+     * An add-on (Chat Pro) decides who may view, write, list and be notified about a record conversation — the
+     * closure gets the conversation, the person and a {@see RecordAccess} ability. It is asked for any person (a
+     * recipient too), so it must not assume the current panel or the signed-in user. Null — participants only, as in
+     * a group. Installation-wide, like the one-panel rule.
+     *
+     * @param (Closure(Conversation, Model, string): bool)|null $resolver
+     */
+    public function recordAccessUsing(?Closure $resolver): void
+    {
+        $this->recordAccess = $resolver;
+    }
+
+    /**
+     * @return (Closure(Conversation, Model, string): bool)|null
+     */
+    public function recordAccessResolver(): ?Closure
+    {
+        return $this->recordAccess;
     }
 
     public function multiplePanelsAllowed(): bool

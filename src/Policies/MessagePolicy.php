@@ -8,6 +8,8 @@ use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\Keys;
+use Asignua\FilamentChat\Support\PanelScope;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -35,7 +37,9 @@ class MessagePolicy
     {
         return self::editableBy($message, $user)
             && Tenancy::owns($message->conversation)
-            && ($this->conversations->participant($message->conversation, $user)?->isActive() ?? false);
+            && PanelScope::owns($message->conversation)
+            && ($this->conversations->participant($message->conversation, $user)?->isActive() ?? false)
+            && RecordAccess::allows($message->conversation, $user, RecordAccess::SEND);
     }
 
     /**
