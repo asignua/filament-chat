@@ -25,6 +25,7 @@ use Asignua\FilamentChat\Support\Presence;
 use Asignua\FilamentChat\Support\PresenceStatus;
 use Asignua\FilamentChat\Support\ReadStatus;
 use Asignua\FilamentChat\Support\Realtime;
+use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\References\RecordUrlResolver;
 use Asignua\FilamentChat\Support\Tenancy;
 use Closure;
@@ -504,6 +505,9 @@ class ChatWindow extends Component implements HasActions, HasSchemas
                     return [$stored, $store($stored)];
                 }, attempts: 3);
                 $this->conversation = $conversation->ulid;
+                // The draft became this conversation: extensions and the dock (which window shows what) follow.
+                $this->conversationChanged(null, $conversation->ulid);
+                $this->dispatch(self::EVENT_OPENED, conversation: $conversation->ulid);
             }
         } catch (InvalidArgumentException $e) {
             Notification::make()->title($e->getMessage())->danger()->send();
@@ -1149,11 +1153,12 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     /**
      * Extension seam: are the people "@" offers looked up as one types ({@see searchMentions()}) rather than sent
-     * with the page? Default: in a record conversation once an add-on registered a mentionables resolver.
+     * with the page? Default: in a record conversation an add-on decides about ({@see RecordAccess}) once it
+     * registered a mentionables resolver.
      */
     protected function mentionsRemote(Conversation $conversation): bool
     {
-        return $conversation->isRecord() && app(ChatManager::class)->mentionablesResolver() !== null;
+        return $conversation->isRecord() && RecordAccess::decides($conversation) && app(ChatManager::class)->mentionablesResolver() !== null;
     }
 
     /**
@@ -1192,7 +1197,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     }
 
     /**
-     * The composer's "@" asks as one types, when the people are looked up remotely ({@see mentionsRemote()}).
+     * The composer's "@" asks as one types, when the people are looked up remotely ({@see mentionsRemote()}) —
+     * only someone who may write into the conversation.
      *
      * @return list<array{key: int|string, name: string, avatar: string|null}>
      */
@@ -1202,7 +1208,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         $conversation = $this->current();
         $me = ChatUsers::current();
 
-        if (!ChatConfig::mentions() || $conversation === null || $me === null || !$this->mentionsRemote($conversation)) {
+        if (!ChatConfig::mentions() || $conversation === null || $me === null || !$this->mentionsRemote($conversation)
+            || !Gate::allows(ConversationPolicy::SEND, $conversation)) {
             return [];
         }
 

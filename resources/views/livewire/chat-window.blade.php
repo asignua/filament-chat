@@ -573,7 +573,8 @@
                         @endif
                         {{--
                             "@" opens the list of members (data-people — re-read on every keystroke, so
-                            switching conversations needs no re-init) or, when they are looked up remotely, asks
+                            switching conversations needs no re-init) or, when they are looked up remotely
+                            (data-remote, read on every keystroke too: a morph keeps x-data), asks
                             searchMentions() as one types (debounced; a stale answer is dropped); ↑/↓ + Enter/Tab
                             pick, Esc closes.
                             ↑ in an empty composer edits one's latest message, Esc cancels editing.
@@ -581,6 +582,7 @@
                         <div
                             class="relative min-w-0 flex-1"
                             data-people="{{ json_encode($mentionable, JSON_UNESCAPED_UNICODE) }}"
+                            data-remote="{{ $mentionsRemote ? '1' : '0' }}"
                             x-data="{
                                 open: false,
                                 items: [],
@@ -604,19 +606,19 @@
                                     clearTimeout(this.timer)
                                     if (! match) { this.open = false; return }
                                     this.start = el.selectionStart - match[2].length - 1
-                                    @if ($mentionsRemote)
+                                    if (this.$root.dataset.remote === '1') {
                                         this.timer = setTimeout(() => this.$wire.searchMentions(match[2]).then((people) => {
                                             if (ticket !== this.ticket) return
                                             this.items = Array.isArray(people) ? people : []
                                             this.index = 0
                                             this.open = this.items.length > 0
                                         }), 250)
-                                    @else
-                                        const query = match[2].toLowerCase()
-                                        this.items = this.people().filter((person) => person.name.toLowerCase().includes(query))
-                                        this.index = 0
-                                        this.open = this.items.length > 0
-                                    @endif
+                                        return
+                                    }
+                                    const query = match[2].toLowerCase()
+                                    this.items = this.people().filter((person) => person.name.toLowerCase().includes(query))
+                                    this.index = 0
+                                    this.open = this.items.length > 0
                                 },
                                 pick(name) {
                                     const el = this.$refs.input

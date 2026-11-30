@@ -182,7 +182,8 @@ class ChatService
     /**
      * Whom an add-on's mentionables resolver ({@see ChatManager::mentionablesUsing()}) offers for the term in a record
      * conversation: never the author, and only those {@see RecordAccess} lets view it — nobody where no record-access
-     * resolver decides, so a mention never opens a participants-only conversation to someone. At most `$limit`.
+     * resolver decides, so a mention never opens a participants-only conversation to someone — and nobody who left it
+     * (as in a group: one who left is not mentioned back in). At most `$limit`.
      *
      * @return Collection<int, Model>
      */
@@ -194,6 +195,7 @@ class ChatService
             return new Collection;
         }
 
+        $left = Keys::many($conversation->participants()->whereNotNull('left_at')->pluck('user_id')->all());
         $people = [];
 
         foreach ($resolver($conversation, $author, $term, $limit) as $person) {
@@ -201,7 +203,7 @@ class ChatService
                 break;
             }
 
-            if (!Keys::same($person->getKey(), $author->getKey())
+            if (!Keys::same($person->getKey(), $author->getKey()) && !Keys::in($person->getKey(), $left)
                 && !Keys::in($person->getKey(), array_map(fn (Model $p): int|string => $p->getKey(), $people))
                 && RecordAccess::allows($conversation, $person, RecordAccess::VIEW)) {
                 $people[] = $person;
