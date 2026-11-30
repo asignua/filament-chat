@@ -20,6 +20,14 @@ use Workbench\App\Models\User;
  */
 class KeysTest extends TestCase
 {
+    public function test_negative_numbers_are_not_keys_to_read_back(): void
+    {
+        $this->assertSame('-5', Keys::normalize('-5'));
+        $this->assertNull(Keys::normalize(-3));
+        $this->assertSame('-10:-5', Keys::pair('-5', '-10'));
+        $this->assertSame('2:10', Keys::pair('10', '2'));
+    }
+
     public function test_a_19_digit_key_fits_an_integer_model(): void
     {
         $this->assertSame(PHP_INT_MAX, Keys::forModel(IntKeyed::class, (string) PHP_INT_MAX));
