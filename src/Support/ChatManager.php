@@ -251,11 +251,19 @@ final class ChatManager
     }
 
     /**
-     * The panel a conversation opens in for that person: the first home panel they may chat in and (a FilamentUser)
-     * access; without a recipient or when none fits — the first home panel. Null — no chat panel is registered.
+     * The panel a conversation opens in for that person: Filament's current panel when it is a chat panel they (no
+     * recipient: the signed-in person) may chat in and access; else the first home panel the recipient may chat in
+     * and access; without a recipient or when none fits — the first home panel. Null — no chat panel is registered.
      */
     public function forConversation(Conversation $conversation, ?Model $recipient = null): ?PanelChat
     {
+        $current = $this->panels[Filament::getCurrentPanel()?->getId() ?? ''] ?? null;
+        $person = $recipient ?? ($current !== null ? ChatUsers::current() : null);
+
+        if ($current !== null && $person !== null && $this->fits($current, $person)) {
+            return $current;
+        }
+
         $panels = $this->homePanels();
 
         if ($recipient === null) {
@@ -263,18 +271,23 @@ final class ChatManager
         }
 
         foreach ($panels as $chat) {
-            $panel = $chat->panel();
-
-            if ($panel === null || $chat->panelId === null || !$this->mayChat($recipient, $chat->panelId)) {
-                continue;
-            }
-
-            if (!$recipient instanceof FilamentUser || $recipient->canAccessPanel($panel)) {
+            if ($this->fits($chat, $recipient)) {
                 return $chat;
             }
         }
 
         return $panels[0] ?? null;
+    }
+
+    /**
+     * Whether the person may chat in that panel and (a FilamentUser) access it.
+     */
+    private function fits(PanelChat $chat, Model $person): bool
+    {
+        $panel = $chat->panel();
+
+        return $panel !== null && $chat->panelId !== null && $this->mayChat($person, $chat->panelId)
+            && (!$person instanceof FilamentUser || $person->canAccessPanel($panel));
     }
 
     /**

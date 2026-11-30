@@ -31,6 +31,24 @@ class PanelResolutionTest extends TestCase
         $this->assertStringStartsWith('http://localhost/admin/chat?c=', Chat::urlFor($c, $staff), 'Bob is not in the volunteer ->users()');
     }
 
+    public function test_links_prefer_the_current_chat_panel_when_the_person_may_chat_there(): void
+    {
+        $both = $this->user(['name' => 'Bob']);
+        $other = $this->user(['name' => 'Carol']);
+        app(ChatManager::class)->for('volunteer')->modifyUsersQueryUsing = null;
+        $c = $this->direct($both, $other);
+        Filament::setCurrentPanel('volunteer');
+        $this->assertStringStartsWith('http://localhost/volunteer/talk?c='.$c->ulid, Chat::urlFor($c, $both));
+        $this->assertStringStartsWith('http://localhost/admin/chat?c=', Chat::urlFor($c), 'nobody signed in: the home order');
+        $this->actingAs($both);
+        $this->assertStringStartsWith('http://localhost/volunteer/talk?c=', Chat::urlFor($c), 'the signed-in person');
+        Filament::setCurrentPanel('admin');
+        $this->assertStringStartsWith('http://localhost/admin/chat?c=', Chat::urlFor($c, $both));
+        Filament::setCurrentPanel(null);
+        config(['filament-chat.panels.home' => ['volunteer']]);
+        $this->assertStringStartsWith('http://localhost/volunteer/talk?c=', Chat::urlFor($c, $both), 'no current panel: the home order');
+    }
+
     public function test_a_bell_built_without_a_current_panel_links_into_the_recipients_panel(): void
     {
         $staff = $this->user(['name' => 'Bob']);
