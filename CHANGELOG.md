@@ -2,6 +2,17 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.11.0 - 2026-11-30
+
+- New: UUID / ULID user keys. The migrations take the `user_id` / `created_by_user_id` column type from the user model (`HasUuids`, `HasUlids`, any string key, or integer as before), and the code no longer casts a person's key to int: direct conversations, groups, mentions and their bell, editing one's own message, reactions, read receipts, presence, "Discuss in chat" and the people pickers all work with string keys. Existing installs keep their integer columns; nothing to do for them. Thanks to Twinded for the detailed report (#4).
+- New: records with UUID / ULID keys can be referenced. `reference_id` is a string column in new installs; existing installs get it with the new optional migration `change_reference_id_to_string_on_filament_chat_messages` (keeps the ids; does nothing on a string column). Without it such models are left out of the references as before, and registering one explicitly no longer throws. `$message->reference_id` still returns an int for integer keys.
+- New: mute a conversation. A 🔕 button in the conversation header (direct and group); a muted conversation sends no bell for new messages and no toast, and is left out of the total unread count (navigation, dock button, browser tab); in the list it shows a 🔕 and a gray count. A mention still rings. Per person, stored in the new nullable `muted_at` on the participants (migration `add_muted_at_to_filament_chat_participants`); without it the button is hidden and nothing changes (`ChatConfig::muteAvailable()`). Off with `features.mute` / `->mute(false)`.
+- New: `filament-chat-incoming` carries `muted` (an add-on that plays a sound should stay silent); `ConversationPolicy::MUTE` ability, `ChatService::setMuted()`, `ConversationRepository::setMuted()` / `isMuted()` / `mutedConversationIds()`.
+- New: `Support\Keys` — compares and normalizes keys that may be integers or strings (`same()`, `normalize()`, `many()`, `pair()`); `ReferenceType::key()` and `ChatUsers::key()` accept only keys that fit the model (a stray string never reaches an integer column).
+- Changed: user and record keys are typed `int|string` instead of `int` (`GroupData::$memberIds`, `MessageData::$referenceId`, `ChatWindow::attach()`, `ReadStatus::for()`, `ChatText::toHtml()`, `Mentions`, `RecordUrlResolver::resolve()` …). Extensions that passed ints keep working.
+- Fixed: the `add_last_read_at_to_filament_chat_participants` migration fell back to the table name `conversation_participants` instead of `chat_participants` when `tables.participants` was missing from a published config.
+- Tests: the suite also runs with UUID user keys (`FILAMENT_CHAT_TEST_USER_KEY=uuid`, an extra CI job).
+
 ## v1.10.0 - 2026-11-24
 
 - Requires Filament ^5.12 (was ^5.11.2): Filament 5.12 reworked the table rendering and the panel render hooks, so the test suite now targets that shape only. Stay on v1.9.0 for Filament 5.11.
