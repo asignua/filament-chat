@@ -39,7 +39,7 @@ class LastReadAtTest extends TestCase
         Carbon::setTestNow();
     }
 
-    private function participant(int $conversationId, int $userId): Participant
+    private function participant(int $conversationId, int|string $userId): Participant
     {
         return Participant::query()->where('conversation_id', $conversationId)->where('user_id', $userId)->firstOrFail();
     }

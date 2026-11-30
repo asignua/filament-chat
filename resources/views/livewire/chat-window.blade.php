@@ -33,6 +33,7 @@
 @use('Asignua\FilamentChat\Support\ChatText')
 @use('Asignua\FilamentChat\Support\ChatTime')
 @use('Asignua\FilamentChat\Support\ChatUsers')
+@use('Asignua\FilamentChat\Support\Keys')
 <div
     @class([
         'fchat fchat-scope',
@@ -86,6 +87,7 @@
             @forelse ($conversations as $item)
                 @php
                     $count = $unread[$item->id] ?? 0;
+                    $itemMuted = isset($muted[$item->id]);
                     $counterpart = $item->counterpartFor($me);
                     $last = array_key_exists($item->id, $previews) ? $previews[$item->id] : $item->latestMessage;
                     $lastGone = $last !== null && isset($tombstones[$last->id]);
@@ -121,8 +123,11 @@
                         @endif
                         <span class="min-w-0 flex-1">
                             <span class="flex items-baseline justify-between gap-2">
-                                <span @class(['truncate text-sm', 'font-semibold' => $count > 0, 'font-medium' => $count === 0])>
-                                    {{ $item->titleFor($me) }}
+                                <span @class(['flex min-w-0 items-center gap-1 text-sm', 'font-semibold' => $count > 0 && !$itemMuted, 'font-medium' => $count === 0 || $itemMuted])>
+                                    <span class="truncate">{{ $item->titleFor($me) }}</span>
+                                    @if ($itemMuted)
+                                        <span data-fchat-muted title="{{ __('filament-chat::chat.muted') }}" class="inline-flex shrink-0 text-gray-400"><x-filament::icon icon="heroicon-m-bell-slash" class="size-3.5" /><span class="sr-only">{{ __('filament-chat::chat.muted') }}</span></span>
+                                    @endif
                                 </span>
                                 @if ($last)
                                     <span class="shrink-0 text-xs text-gray-400">
@@ -142,7 +147,7 @@
                                     @endif
                                 </span>
                                 @if ($count > 0)
-                                    <x-filament::badge color="danger" size="sm">{{ $count }}</x-filament::badge>
+                                    <x-filament::badge :color="$itemMuted ? 'gray' : 'danger'" size="sm">{{ $count }}</x-filament::badge>
                                 @endif
                             </span>
                         </span>
@@ -242,6 +247,9 @@
                     @endif
                 </div>
                 {{ $hook(ChatHook::HEADER_ACTIONS) }}
+                @if ($canMute)
+                    {{ $this->toggleMuteAction }}
+                @endif
                 @if ($canManage)
                     {{ $this->manageGroupAction }}
                 @endif
@@ -285,10 +293,10 @@
                 @forelse ($messages as $message)
                     @php
                         $messageDay = ChatTime::date($message->created_at);
-                        $mine = $me !== null && $message->user_id === $me->getKey();
-                        $showAuthor = !$mine && $current->isGroup() && ($prevAuthor !== $message->user_id || $day !== $messageDay);
+                        $mine = $me !== null && Keys::same($message->user_id, $me->getKey());
+                        $showAuthor = !$mine && $current->isGroup() && (!Keys::same($prevAuthor, $message->user_id) || $day !== $messageDay);
                         $next = $messages[$loop->index + 1] ?? null;
-                        $lastInSeries = $next === null || $next->user_id !== $message->user_id || ChatTime::date($next->created_at) !== $messageDay;
+                        $lastInSeries = $next === null || !Keys::same($next->user_id, $message->user_id) || ChatTime::date($next->created_at) !== $messageDay;
                         $withAvatar = $avatarsOn && $current->isGroup() && !$mine;
                         $gone = isset($tombstones[$message->id]);
                         $reference = $gone ? null : ($messageReferences[$message->id] ?? null);

@@ -14,7 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create($this->tableName(), function (Blueprint $table): void {
-            $table->foreignId('user_id')->primary()->constrained($this->usersTable())->cascadeOnDelete();
+            $table->foreignIdFor($this->userModel(), 'user_id')->primary()->constrained()->cascadeOnDelete();
             $table->timestamp('last_seen_at')->nullable();
         });
     }
@@ -29,11 +29,11 @@ return new class extends Migration
         return (string) config('filament-chat.tables.presences', 'chat_presences');
     }
 
-    private function usersTable(): string
+    private function userModel(): \Illuminate\Database\Eloquent\Model
     {
         /** @var class-string<\Illuminate\Database\Eloquent\Model> $model */
         $model = config('filament-chat.users.model') ?? config('auth.providers.users.model');
 
-        return (new $model)->getTable();
+        return new $model;
     }
 };

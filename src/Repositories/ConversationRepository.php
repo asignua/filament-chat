@@ -12,6 +12,7 @@ use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Models\Participant;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -53,17 +54,17 @@ class ConversationRepository
      */
     public function findOrCreateDirect(Model $a, Model $b): Conversation
     {
-        $aId = (int) $a->getKey();
-        $bId = (int) $b->getKey();
+        $aId = Keys::normalize($a->getKey());
+        $bId = Keys::normalize($b->getKey());
 
-        if ($aId === $bId) {
+        if ($aId === null || $bId === null || Keys::same($aId, $bId)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_self'));
         }
 
         $this->ensureCanCreate([$aId, $bId]);
 
         // One direct conversation per pair AND tenant: the same two people have a separate one in each.
-        $key = (Tenancy::active() ? Tenancy::channelKey(Tenancy::reference()).'/' : '').min($aId, $bId).':'.max($aId, $bId);
+        $key = (Tenancy::active() ? Tenancy::channelKey(Tenancy::reference()).'/' : '').Keys::pair($aId, $bId);
         $existing = $this->query()->where('direct_key', $key)->first();
 
         if ($existing !== null) {
@@ -94,7 +95,7 @@ class ConversationRepository
      */
     public function createGroup(GroupData $data, Model $creator): Conversation
     {
-        $creatorId = (int) $creator->getKey();
+        $creatorId = $creator->getKey();
         $members = $this->groupMembers($data, $creatorId);
 
         if (Tenancy::closed()) {
@@ -133,7 +134,7 @@ class ConversationRepository
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
-        $members = $this->groupMembers($data, (int) $conversation->created_by_user_id);
+        $members = $this->groupMembers($data, $conversation->created_by_user_id);
 
         return DB::transaction(function () use ($conversation, $data, $members): Conversation {
             $before = $this->memberNames($conversation);
@@ -142,7 +143,7 @@ class ConversationRepository
             $conversation->save();
 
             foreach ($conversation->participants()->get() as $participant) {
-                if (!in_array($participant->user_id, $members, true) && $participant->isActive()) {
+                if (!Keys::in($participant->user_id, $members) && $participant->isActive()) {
                     $participant->left_at = now();
                     $participant->save();
                 }
@@ -183,6 +184,64 @@ class ConversationRepository
         });
     }
 
+    /**
+     * Mute or unmute the conversation for this person. Returns whether anything changed.
+     */
+    public function setMuted(Conversation $conversation, Model $user, bool $muted): bool
+    {
+        if (!ChatConfig::muteAvailable()) {
+            return false;
+        }
+
+        return $conversation->participants()
+            ->where('user_id', $user->getKey())
+            ->when($muted, fn (Builder $query): Builder => $query->whereNull('muted_at'), fn (Builder $query): Builder => $query->whereNotNull('muted_at'))
+            ->toBase()
+            ->update(['muted_at' => $muted ? now() : null]) > 0;
+    }
+
+    public function isMuted(Conversation $conversation, Model $user): bool
+    {
+        return ChatConfig::mute() && $conversation->participants()
+            ->where('user_id', $user->getKey())
+            ->whereNotNull('muted_at')
+            ->exists();
+    }
+
+    /**
+     * Ids of the conversations the person muted (empty with the feature off).
+     *
+     * @return list<int>
+     */
+    public function mutedConversationIds(Model $user): array
+    {
+        if (!ChatConfig::mute()) {
+            return [];
+        }
+
+        $model = ChatConfig::participantModel();
+
+        return array_values(array_map(intval(...), $model::query()
+            ->where('user_id', $user->getKey())
+            ->whereNotNull('muted_at')
+            ->pluck('conversation_id')
+            ->all()));
+    }
+
+    /**
+     * Keys of the members who muted the conversation.
+     *
+     * @return list<int|string>
+     */
+    public function mutedMemberIds(Conversation $conversation): array
+    {
+        if (!ChatConfig::mute()) {
+            return [];
+        }
+
+        return Keys::many($conversation->participants()->whereNull('left_at')->whereNotNull('muted_at')->pluck('user_id')->all());
+    }
+
     public function participant(Conversation $conversation, Model $user): ?Participant
     {
         return $conversation->participants()->where('user_id', $user->getKey())->first();
@@ -217,14 +276,11 @@ class ConversationRepository
     }
 
     /**
-     * @return list<int>
+     * @return list<int|string>
      */
     public function activeMemberIds(Conversation $conversation): array
     {
-        return array_values(array_map(
-            intval(...),
-            $conversation->participants()->whereNull('left_at')->pluck('user_id')->all(),
-        ));
+        return Keys::many($conversation->participants()->whereNull('left_at')->pluck('user_id')->all());
     }
 
     /**
@@ -298,11 +354,14 @@ class ConversationRepository
     }
 
     /**
-     * Unread in total — the navigation and dock badges.
+     * Unread in total — the navigation and dock badges. Muted conversations do not count here
+     * (their own count in the list stays).
      */
     public function unreadTotalFor(Model $user): int
     {
-        return $this->unreadQuery($user)->count();
+        return $this->unreadQuery($user)
+            ->when(ChatConfig::mute(), fn (QueryBuilder $query): QueryBuilder => $query->whereNull('p.muted_at'))
+            ->count();
     }
 
     public function unreadIn(Conversation $conversation, Model $user): int
@@ -337,7 +396,7 @@ class ConversationRepository
     /**
      * With tenancy a conversation is only created inside a tenant, between people who belong to it.
      *
-     * @param list<int> $userIds
+     * @param list<int|string> $userIds
      */
     private function ensureCanCreate(array $userIds): void
     {
@@ -345,7 +404,7 @@ class ConversationRepository
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
-        if (Tenancy::active() && count(ChatUsers::chattableIds($userIds)) !== count(array_unique($userIds))) {
+        if (Tenancy::active() && count(ChatUsers::chattableIds($userIds)) !== count(Keys::many($userIds))) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
     }
@@ -393,15 +452,15 @@ class ConversationRepository
      * Group members from the form: only people one can write to, the creator
      * always.
      *
-     * @return list<int>
+     * @return list<int|string>
      */
-    private function groupMembers(GroupData $data, int $creatorId): array
+    private function groupMembers(GroupData $data, int|string|null $creatorId): array
     {
         if ($data->title === '') {
             throw new InvalidArgumentException(__('filament-chat::chat.error_title'));
         }
 
-        $members = array_values(array_unique([$creatorId, ...ChatUsers::chattableIds($data->memberIds)]));
+        $members = Keys::many([$creatorId, ...ChatUsers::chattableIds($data->memberIds)]);
 
         if (count($members) < 2) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_members'));
@@ -413,7 +472,7 @@ class ConversationRepository
     /**
      * Add a member or bring back one who left.
      */
-    private function addParticipant(Conversation $conversation, int $userId): void
+    private function addParticipant(Conversation $conversation, int|string $userId): void
     {
         $participant = $conversation->participants()->where('user_id', $userId)->first();
 

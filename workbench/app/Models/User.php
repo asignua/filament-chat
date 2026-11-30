@@ -8,6 +8,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,7 +17,10 @@ use Illuminate\Notifications\Notifiable;
 use Workbench\Database\Factories\UserFactory;
 
 /**
- * @property int $id
+ * The suite runs with integer keys, and with UUID keys when FILAMENT_CHAT_TEST_USER_KEY=uuid
+ * (HasUuids is always used; uniqueIds() switches it on only then).
+ *
+ * @property int|string $id
  * @property string $name
  * @property string $email
  * @property bool $is_active
@@ -26,11 +30,25 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    use HasUuids;
     use Notifiable;
 
     protected $guarded = [];
 
     protected $hidden = ['password', 'remember_token'];
+
+    public static function usesUuidKeys(): bool
+    {
+        return getenv('FILAMENT_CHAT_TEST_USER_KEY') === 'uuid';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return self::usesUuidKeys() ? [$this->getKeyName()] : [];
+    }
 
     protected function casts(): array
     {

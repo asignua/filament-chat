@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Asignua\FilamentChat\Tests\Feature;
 
 use Asignua\FilamentChat\Actions\DiscussInChatAction;
+use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Livewire\ChatWindow;
 use Asignua\FilamentChat\Models\Message;
+use Asignua\FilamentChat\Services\ChatService;
+use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\References\RecordUrlResolver;
 use Asignua\FilamentChat\Support\References\ReferenceRegistry;
 use Asignua\FilamentChat\Support\References\ReferenceType;
 use Asignua\FilamentChat\Tests\TestCase;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Workbench\App\Filament\Resources\Notes\NoteResource;
@@ -21,6 +26,7 @@ use Workbench\App\Filament\Resources\Notes\Pages\EditNote;
 use Workbench\App\Filament\Resources\Tokens\TokenResource;
 use Workbench\App\Filament\Resources\Users\UserResource;
 use Workbench\App\Models\Note;
+use Workbench\App\Models\Token;
 use Workbench\App\Models\User;
 
 class ReferencesTest extends TestCase
@@ -273,33 +279,78 @@ class ReferencesTest extends TestCase
         $registry->register(ReferenceType::resource(NoteResource::class)->color('warning'));
 
         // The explicit Note type stays as it is; users come from the panel, keyed by slug.
-        $this->assertSame(['note', 'users'], array_keys($registry->all()));
+        $this->assertSame(['note', 'users', 'tokens'], array_keys($registry->all()));
         $this->assertSame('warning', $registry->get('note')?->getColor());
         $this->assertSame(['type' => 'users', 'id' => $me->id], $this->resolveWith($registry, UserResource::getUrl('edit', ['record' => $me])));
 
-        config(['filament-chat.references.except' => [UserResource::class]]);
+        config(['filament-chat.references.except' => [UserResource::class, TokenResource::class]]);
         $fresh = new ReferenceRegistry;
         $fresh->register(ReferenceType::allResources()->except([NoteResource::class]));
 
         $this->assertSame([], $fresh->all());
     }
 
-    public function test_models_without_an_integer_key_cannot_be_referenced(): void
+    public function test_records_with_uuid_keys_can_be_referenced(): void
     {
         config(['filament-chat.references.all_resources' => true, 'filament-chat.references.authorize' => 'resource']);
+        $me = $this->user();
+        $conversation = $this->direct($me, $this->user());
+        $this->actingAs($me);
+        $token = Token::query()->create(['name' => 'Deploy key']);
+
+        // "All resources" now takes the UUID-keyed TokenResource too, and so does an explicit registration.
+        $this->assertContains('tokens', array_keys(app(ChatManager::class)->references->all()));
+        $registry = new ReferenceRegistry;
+        $registry->register(ReferenceType::resource(TokenResource::class, 'deploy-token'));
+        $this->assertContains('deploy-token', array_keys($registry->all()));
+
+        $message = app(ChatService::class)->send($conversation, $me, MessageData::fromArray([
+            'body' => 'see this',
+            'reference_type' => 'tokens',
+            'reference_id' => $token->getKey(),
+        ]));
+
+        $this->assertSame('tokens', $message->fresh()?->reference_type);
+        $this->assertSame($token->getKey(), $message->fresh()?->reference_id);
+        $this->assertSame('Deploy key', app(ChatManager::class)->references->present('tokens', $token->getKey())['label'] ?? null);
+    }
+
+    public function test_an_integer_keyed_type_ignores_a_string_id(): void
+    {
+        $me = $this->user();
+        $this->actingAs($me);
+
+        // A UUID from the client never reaches the integer key of notes.
+        $data = MessageData::fromArray(['body' => 'x', 'reference_type' => 'note', 'reference_id' => 'not-a-number']);
+
+        $this->assertNull($data->referenceType);
+        $this->assertNull($data->referenceId);
+    }
+
+    public function test_before_the_string_column_migration_uuid_records_are_left_out(): void
+    {
+        config(['filament-chat.references.all_resources' => true, 'filament-chat.references.authorize' => 'resource']);
+        // A host on the old schema: reference_id is still an integer.
+        Schema::table(ChatConfig::table('messages'), function (Blueprint $table): void {
+            $table->unsignedBigInteger('reference_id')->nullable()->change();
+        });
+        app(ChatManager::class)->stringReferences = null;
         $this->actingAs($this->user());
 
-        // "All resources" leaves the UUID-keyed TokenResource out.
-        $this->assertSame(['note', 'users'], array_keys(app(ChatManager::class)->references->all()));
-        $this->assertNotContains('tokens', array_keys((new ReferenceRegistry)->all()));
+        $this->assertFalse(ChatConfig::stringReferencesAvailable());
+        $this->assertNotContains('tokens', array_keys(app(ChatManager::class)->references->all()));
+        $this->assertContains('note', array_keys(app(ChatManager::class)->references->all()));
 
-        // An explicit registration fails loudly instead of storing a wrong id.
-        $this->expectException(InvalidArgumentException::class);
-        (new ReferenceRegistry)->register(ReferenceType::resource(TokenResource::class));
+        // The upgrade migration turns the column into a string; then they are offered.
+        $migration = include __DIR__.'/../../database/migrations/change_reference_id_to_string_on_filament_chat_messages.php.stub';
+        $migration->up();
+        app(ChatManager::class)->stringReferences = null;
+
+        $this->assertTrue(ChatConfig::stringReferencesAvailable());
     }
 
     /**
-     * @return array{type: string, id: int}|null
+     * @return array{type: string, id: int|string}|null
      */
     private function resolveWith(ReferenceRegistry $registry, string $url): ?array
     {
@@ -363,7 +414,7 @@ class ReferencesTest extends TestCase
 
         $text = $this->send($conversation, $me, 'text');
         $this->expectException(InvalidArgumentException::class);
-        app(\Asignua\FilamentChat\Services\ChatService::class)->edit($conversation, $text, $me, '  ');
+        app(ChatService::class)->edit($conversation, $text, $me, '  ');
     }
 
     public function test_discuss_in_chat_without_text(): void

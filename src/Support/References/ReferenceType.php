@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Asignua\FilamentChat\Support\References;
 
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\Keys;
 use BackedEnum;
 use Closure;
 use Filament\Models\Contracts\HasName;
@@ -196,8 +197,7 @@ final class ReferenceType
     }
 
     /**
-     * `reference_id` is an integer column: a model keyed by a UUID/ULID string
-     * cannot be referenced.
+     * The model is keyed by an integer (not a UUID / ULID string).
      */
     public function hasIntegerKey(): bool
     {
@@ -302,8 +302,25 @@ final class ReferenceType
         };
     }
 
+    /**
+     * A record key from outside (a form, a URL, a stored message), or null when it cannot be one of
+     * this model: with an integer key only whole numbers count.
+     */
+    public function key(mixed $id): int|string|null
+    {
+        $id = Keys::normalize($id);
+
+        return $id === null || (is_string($id) && $this->hasIntegerKey()) ? null : $id;
+    }
+
     public function find(int|string $id): ?Model
     {
+        $id = $this->key($id);
+
+        if ($id === null) {
+            return null;
+        }
+
         $model = $this->model;
 
         return $model::query()->find($id);
@@ -318,6 +335,8 @@ final class ReferenceType
      */
     public function findMany(array $ids): Collection
     {
+        $ids = array_values(array_filter(array_map($this->key(...), $ids), fn (int|string|null $id): bool => $id !== null));
+
         if ($ids === []) {
             return collect();
         }

@@ -14,9 +14,9 @@ use Illuminate\Support\HtmlString;
 final class ChatText
 {
     /**
-     * @param array<int, string> $mentions key → name of the people mentioned in the message
+     * @param array<int|string, string> $mentions key → name of the people mentioned in the message
      */
-    public static function toHtml(string $body, array $mentions = [], ?int $me = null): HtmlString
+    public static function toHtml(string $body, array $mentions = [], int|string|null $me = null): HtmlString
     {
         // The text is already escaped: a link ends before an escaped quote or angle bracket
         // ("https://x.com", <https://x.com>), and what follows it as punctuation stays outside.

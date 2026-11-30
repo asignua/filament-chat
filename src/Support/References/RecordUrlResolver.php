@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 final class RecordUrlResolver
 {
     /**
-     * @return array{type: string, id: int}|null
+     * @return array{type: string, id: int|string}|null
      */
     public static function resolve(string $url): ?array
     {
@@ -41,7 +41,7 @@ final class RecordUrlResolver
             return null;
         }
 
-        return ['type' => $type->getKey(), 'id' => (int) $record->getKey()];
+        return ['type' => $type->getKey(), 'id' => $record->getKey()];
     }
 
     /**

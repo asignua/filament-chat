@@ -94,6 +94,12 @@ abstract class TestCase extends Orchestra
 
         $tenant = include __DIR__.'/../database/migrations/add_tenant_to_filament_chat_conversations.php.stub';
         $tenant->up();
+
+        $references = include __DIR__.'/../database/migrations/change_reference_id_to_string_on_filament_chat_messages.php.stub';
+        $references->up();
+
+        $mute = include __DIR__.'/../database/migrations/add_muted_at_to_filament_chat_participants.php.stub';
+        $mute->up();
     }
 
     /**
@@ -112,7 +118,7 @@ abstract class TestCase extends Orchestra
     protected function group(User $creator, string $title, User ...$members): Conversation
     {
         return app(ChatService::class)->createGroup(
-            new GroupData($title, array_map(fn (User $user): int => $user->id, $members)),
+            new GroupData($title, array_map(fn (User $user): int|string => $user->getKey(), $members)),
             $creator,
         );
     }

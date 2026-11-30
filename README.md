@@ -26,7 +26,7 @@ Works with or without a websocket server: turn real-time on with one environment
 - [Real-time delivery](#real-time-delivery) — Reverb, Docker, nginx, Pusher, polling
 - [Notifications](#notifications)
 - [Translations](#translations) — your language, your own wording
-- [Upgrading from 1.1](#upgrading-from-11)
+- [Upgrading to 1.11](#upgrading-to-111) — UUID / ULID keys, mute (earlier upgrades below it)
 - [Customising](#customising) — own models, audit trail, events
 - [Extending](#extending) — your own window, render hooks, protected methods, the `MessageSent` event
 - [Integration notes](#integration-notes) — custom themes, panels built by a package, several panels
@@ -89,6 +89,7 @@ Dark mode:
 | **Record references** | Attach a record with a picker, by dropping a link to its page, or "Attach current" in the slide-over. |
 | **Where** | A full **Chat** page and a **top-bar button** with a slide-over; on wide screens the slide-over can be **pinned** as a split screen that stays open across pages. |
 | **Unread** | Counters in the navigation, on the button, in the browser tab title and on the favicon; a bell notification on the first unread message of a conversation and on every mention; a "Reply" toast. |
+| **Mute** | Each person can mute a conversation from its header (🔕): no bell for new messages, no toast, and it is left out of the total unread count; the conversation keeps its own (gray) count in the list. A mention still rings. |
 | **Multi-tenancy** | With `$panel->tenant(...)` conversations, people, unread counters, presence, bell links and real-time channels are kept per tenant — see [Multi-tenancy](#multi-tenancy). |
 | **Privacy** | A conversation is visible to its members only — admins included. Messages are never deleted. |
 | **RTL** | Right-to-left locales (Persian…) are supported: the layout mirrors with Filament's `dir="rtl"`, message text picks its own direction. |
@@ -109,7 +110,7 @@ composer require asignua/filament-chat
 php artisan filament-chat:install --migrate
 ```
 
-`filament-chat:install` publishes `config/filament-chat.php` and the migration (4 tables), runs the
+`filament-chat:install` publishes `config/filament-chat.php` and the migrations (5 tables), runs the
 migrations with `--migrate`, links the [agent skill](#ai-agents) with `--skill` and tells you what
 is left. Bell notifications use Laravel's `notifications` table — `php artisan make:notifications-table`
 if your app does not have it yet.
@@ -164,6 +165,12 @@ FilamentChatPlugin::make()
 ],
 ```
 
+**UUID / ULID keys.** A user model with `HasUuids` or `HasUlids` (or any string key) works as well as
+an integer one: the migrations read the key type from the user model and create the `user_id`
+columns to match. Set `users.model` (or `auth.providers.users.model`) before running them. An install
+made before 1.11 keeps its integer columns; switching an existing install to UUID users means changing
+those columns yourself.
+
 ### Features
 
 | Key | Plugin | Default | Off means |
@@ -174,6 +181,7 @@ FilamentChatPlugin::make()
 | `features.read_receipts` | `->readReceipts(false)` | `true` | no ✓ / ✓✓ |
 | `features.avatars` | `->avatars(false)` | `true` | no pictures or initials next to messages, in the @ list or the member line |
 | `features.replies` | `->replies(false)` | `true` | no ↩ button and no new quotes; quotes already stored stay visible |
+| `features.mute` | `->mute(false)` | `true` | no 🔕 button; conversations muted earlier ring and count again (needs the `add_muted_at…` migration) |
 | `features.editing.enabled` / `.window` | `->editing(true, 15)` | `true`, `null` | no editing; `window` — minutes after sending, `null` — any time |
 
 Switching a feature off never deletes data.
@@ -258,9 +266,10 @@ With "all resources" the key is the resource **slug** (`orders`, `activity-log/a
 renaming a slug loses the link of old messages (they show "record deleted"). Register a type
 explicitly where that matters.
 
-Only models with an **integer** primary key can be referenced (the message stores the id in an integer
-column). "All resources" skips models keyed by a UUID/ULID string, and registering one explicitly
-throws an `InvalidArgumentException`. A ULID used only as the route key (with an integer `id`) is fine.
+Records with integer, UUID and ULID keys can all be referenced: `reference_id` is a string column
+since 1.11. On an install from before 1.11 it is still an integer until you run the
+`change_reference_id_to_string_on_filament_chat_messages` migration; until then models keyed by a
+string are left out (not offered, not attachable), and everything else works as before.
 
 `'references' => ['enabled' => false]` turns references off completely.
 
@@ -437,6 +446,8 @@ subscribes. An existing `window.Echo` is never replaced.
 | `notifications.database` | `true` | the bell: the first unread message of a conversation (the rest only grow the counter) and every mention. Needs `->databaseNotifications()`, the `notifications` table and `Notifiable` on the user model. |
 | `notifications.toasts` | `true` | a "Reply" toast for a message in another conversation (real-time only) |
 
+A person who muted a conversation gets neither for its messages, except the bell for a mention.
+
 ## Translations
 
 The chat follows your app's locale and ships with English, Ukrainian, German, Spanish, French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Persian and — from this release — Albanian, Armenian, Azerbaijani, Basque, Belarusian, Bosnian, Bulgarian, Catalan, Croatian, Czech, Danish, Estonian, Finnish, Georgian, Greek, Hungarian, Icelandic, Irish, Kazakh, Kyrgyz, Latvian, Lithuanian, Luxembourgish, Macedonian, Maltese, Norwegian (Bokmål), Portuguese, Romanian, Serbian (Latin and Cyrillic), Slovak, Slovenian, Swedish, Tajik, Turkmen and Uzbek. The translations were
@@ -476,6 +487,26 @@ php artisan vendor:publish --tag=filament-chat-translations
 Translated the chat into your language? A pull request with `resources/lang/{locale}/chat.php` is
 very welcome.
 
+## Upgrading to 1.11
+
+1.11 adds two migrations:
+
+- `change_reference_id_to_string_on_filament_chat_messages` turns `reference_id` into a string, so
+  records with UUID / ULID keys can be attached. Existing ids stay (`42` → `"42"`; `$message->reference_id`
+  still returns an int for them). It does nothing on a column that is already a string.
+- `add_muted_at_to_filament_chat_participants` adds a nullable `muted_at` to the participants (mute).
+
+```bash
+php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you already have are kept
+php artisan migrate
+```
+
+Without them the chat keeps working: UUID-keyed records are not offered for references, and the
+🔕 button is hidden. New installs need nothing extra: the user columns follow the user model's key
+type (see [Users](#users)). For extensions: `filament-chat-incoming` now carries `muted` (play no sound
+for it), the policy has a `mute` ability (`ConversationPolicy::MUTE`) and `ChatService::setMuted()`;
+user and record keys are `int|string` throughout (compare them with `Support\Keys::same()`).
+
 ## Upgrading to 1.7
 
 1.7 adds presence in a fourth migration, `create_filament_chat_presences_table` (table `tables.presences`, default `chat_presences`; one row per person: `user_id`, `last_seen_at`):
@@ -485,7 +516,7 @@ php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you
 php artisan migrate
 ```
 
-Without it the chat keeps working; there are just no dots. Add `'presence' => ['enabled' => true, 'online_seconds' => 90, 'heartbeat_seconds' => 30]` and `'presences' => 'chat_presences'` under `tables` to a published config if you want to change them (the defaults apply without). `online_seconds` must exceed `ceil(heartbeat_seconds / polling.badge) * polling.badge` plus 15 s (the heartbeat rides on the badge poll); a smaller value is logged as a warning at boot. Presence, like the other chat tables, assumes one integer-keyed user model (the throttle key includes its class). `->hidePresenceUsing()` also receives the conversation as a third argument, and someone who left a group sees no presence in it. The "yes" of the table check is cached forever (`filament-chat:presence-table:…`) — clear the cache if you drop the table.
+Without it the chat keeps working; there are just no dots. Add `'presence' => ['enabled' => true, 'online_seconds' => 90, 'heartbeat_seconds' => 30]` and `'presences' => 'chat_presences'` under `tables` to a published config if you want to change them (the defaults apply without). `online_seconds` must exceed `ceil(heartbeat_seconds / polling.badge) * polling.badge` plus 15 s (the heartbeat rides on the badge poll); a smaller value is logged as a warning at boot. Presence, like the other chat tables, assumes one user model (the throttle key includes its class). `->hidePresenceUsing()` also receives the conversation as a third argument, and someone who left a group sees no presence in it. The "yes" of the table check is cached forever (`filament-chat:presence-table:…`) — clear the cache if you drop the table.
 
 ## Upgrading to 1.5
 
@@ -667,6 +698,9 @@ Hooks can also be added from an add-on's service provider: `app(ChatManager::cla
 The composer dispatches `filament-chat-typing` on every input and `filament-chat-paste`
 (`detail.event` — the `ClipboardEvent`, for pasted images) — listen with `x-on:filament-chat-typing.window`
 in a hook's markup. Other events are the constants on `ChatWindow` (`EVENT_SCROLL`, `EVENT_HIGHLIGHT` …).
+`filament-chat-incoming` (`ChatDock::EVENT_INCOMING`) announces a new message from someone else:
+`{conversation, message, open, muted}` — `open` when it is on the screen, `muted` when the person
+muted that conversation (an add-on that plays a sound should stay silent then).
 
 ### Channels and scripts
 

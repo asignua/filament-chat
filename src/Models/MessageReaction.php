@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $ulid
  * @property int $chat_message_id
- * @property int $user_id
+ * @property int|string $user_id
  * @property Reaction $reaction
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

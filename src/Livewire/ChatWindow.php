@@ -20,6 +20,7 @@ use Asignua\FilamentChat\Services\ChatService;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Presence;
 use Asignua\FilamentChat\Support\PresenceStatus;
 use Asignua\FilamentChat\Support\ReadStatus;
@@ -126,7 +127,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     public ?string $referenceType = null;
 
     #[Locked]
-    public ?int $referenceId = null;
+    public int|string|null $referenceId = null;
 
     /** ulid of the own message being edited in the composer. */
     public ?string $editing = null;
@@ -147,7 +148,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     public ?string $pageReferenceType = null;
 
     #[Locked]
-    public ?int $pageReferenceId = null;
+    public int|string|null $pageReferenceId = null;
 
     /** A hidden window (closed slide-over) does not mark anything as read. */
     public bool $hidden = false;
@@ -685,12 +686,13 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     }
 
     #[On(self::EVENT_ATTACH)]
-    public function attach(string $type, int $id): void
+    public function attach(string $type, int|string $id): void
     {
         // A browser event can carry any type and id: only a record the person may see is taken,
         // and a refusal looks the same as an unknown type (no way to probe which ids exist).
         $reference = app(ChatManager::class)->references->get($type);
-        $record = $id > 0 ? $reference?->find($id) : null;
+        $id = $reference?->key($id);
+        $record = $reference !== null && $id !== null ? $reference->find($id) : null;
 
         if ($reference !== null && $record !== null && $reference->canView($record)) {
             $this->referenceType = $type;
@@ -861,6 +863,35 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             });
     }
 
+    /**
+     * Mute / unmute the open conversation for oneself: no bell, no toast, not in the total
+     * unread count (a mention still rings).
+     */
+    public function toggleMuteAction(): Action
+    {
+        $muted = fn (): bool => ($c = $this->current()) !== null && ($me = ChatUsers::current()) !== null
+            && app(ConversationRepository::class)->isMuted($c, $me);
+
+        return Action::make('toggleMute')
+            ->label(fn (): string => __($muted() ? 'filament-chat::chat.unmute' : 'filament-chat::chat.mute'))
+            ->icon(fn (): string => $muted() ? 'heroicon-o-bell-slash' : 'heroicon-o-bell')
+            ->iconButton()
+            ->color('gray')
+            ->visible(fn (): bool => ($c = $this->current()) !== null && Gate::allows(ConversationPolicy::MUTE, $c))
+            ->action(function () use ($muted): void {
+                $conversation = $this->current();
+                $me = ChatUsers::current();
+
+                if ($conversation === null || $me === null || !Gate::allows(ConversationPolicy::MUTE, $conversation)) {
+                    return;
+                }
+
+                app(ChatService::class)->setMuted($conversation, $me, !$muted());
+                // The badge in the dock follows (muted conversations are not in the total).
+                $this->dispatch(self::EVENT_READ);
+            });
+    }
+
     public function attachRecordAction(): Action
     {
         $references = app(ChatManager::class)->references;
@@ -891,8 +922,10 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             ])
             ->modalSubmitActionLabel(__('filament-chat::chat.attach'))
             ->action(function (array $data): void {
-                if (is_string($data['reference_type'] ?? null) && is_numeric($data['reference_id'] ?? null)) {
-                    $this->attach($data['reference_type'], (int) $data['reference_id']);
+                $id = Keys::normalize($data['reference_id'] ?? null);
+
+                if (is_string($data['reference_type'] ?? null) && $id !== null) {
+                    $this->attach($data['reference_type'], $id);
                 }
             });
     }
@@ -971,7 +1004,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
                 && app(MessageRepository::class)->hasOlderThan($current, $messages->first()->id, $this->messageScope()),
             // Read pointers come from the participants already loaded, once per render.
             'readStatus' => ChatConfig::readReceipts() && $current !== null && $user !== null
-                ? ReadStatus::for($current->participants, (int) $user->getKey())
+                ? ReadStatus::for($current->participants, $user->getKey())
                 : null,
             'reactions' => app(ReactionRepository::class)->forMessages(
                 array_values($messages->map(fn (Message $message): int => $message->id)->all()),
@@ -990,7 +1023,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             // Whom "@" offers in the composer: active members but me — all of them, the list scrolls.
             'mentionable' => ChatConfig::mentions() && $current !== null && $user !== null
                 ? array_values($current->participants
-                    ->filter(fn ($participant): bool => $participant->isActive() && $participant->user_id !== $user->getKey() && $participant->user !== null)
+                    ->filter(fn ($participant): bool => $participant->isActive() && !Keys::same($participant->user_id, $user->getKey()) && $participant->user !== null)
                     ->map(fn ($participant): array => ['key' => $participant->user_id, 'name' => $names[$participant->user_id], 'avatar' => $avatars[$participant->user_id] ?? null])
                     ->sortBy('name')
                     ->all())
@@ -1005,6 +1038,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             // by Filament rather than hidden, so the group buttons render only on these.
             'canManage' => ChatConfig::groups() && $current !== null && Gate::allows('update', $current),
             'canLeave' => $current !== null && Gate::allows(ConversationPolicy::LEAVE, $current),
+            'canMute' => $current !== null && Gate::allows(ConversationPolicy::MUTE, $current),
+            'muted' => $user !== null ? array_fill_keys(app(ConversationRepository::class)->mutedConversationIds($user), true) : [],
             'canAttach' => !$references->isEmpty(),
             'members' => $current !== null && $current->isGroup()
                 ? app(ConversationRepository::class)->activeMembers($current)
@@ -1249,10 +1284,12 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     private static function recordLabel(mixed $type, mixed $id): ?string
     {
-        if (!is_string($type) || !is_numeric($id)) {
+        $id = Keys::normalize($id);
+
+        if (!is_string($type) || $id === null) {
             return null;
         }
 
-        return app(ChatManager::class)->references->present($type, (int) $id)['label'] ?? null;
+        return app(ChatManager::class)->references->present($type, $id)['label'] ?? null;
     }
 }

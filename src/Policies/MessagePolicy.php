@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Policies;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -43,7 +44,7 @@ class MessagePolicy
      */
     public static function editableBy(Message $message, Model $user): bool
     {
-        if (!ChatConfig::editingEnabled() || $message->user_id !== (int) $user->getKey()) {
+        if (!ChatConfig::editingEnabled() || !Keys::same($message->user_id, $user->getKey())) {
             return false;
         }
 

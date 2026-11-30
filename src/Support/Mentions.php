@@ -14,9 +14,9 @@ final class Mentions
     /**
      * Keys of the people mentioned in the text.
      *
-     * @param array<int, string> $people key → name
+     * @param array<int|string, string> $people key → name
      *
-     * @return list<int>
+     * @return list<int|string>
      */
     public static function find(string $body, array $people): array
     {
@@ -40,9 +40,9 @@ final class Mentions
     /**
      * Wraps the mentions in already escaped HTML; one's own name gets an extra class.
      *
-     * @param array<int, string> $people key → name (the message's mentions)
+     * @param array<int|string, string> $people key → name (the message's mentions)
      */
-    public static function highlight(string $html, array $people, ?int $me = null): string
+    public static function highlight(string $html, array $people, int|string|null $me = null): string
     {
         if ($people === []) {
             return $html;
@@ -58,7 +58,7 @@ final class Mentions
             self::pattern(array_keys($escaped)),
             function (array $match) use ($escaped, $me): string {
                 $id = $escaped[mb_strtolower(mb_substr($match[0], 1))] ?? null;
-                $class = $id !== null && $id === $me ? 'fchat-mention fchat-mention-me' : 'fchat-mention';
+                $class = Keys::same($id, $me) ? 'fchat-mention fchat-mention-me' : 'fchat-mention';
 
                 return '<span class="'.$class.'">'.$match[0].'</span>';
             },
@@ -67,9 +67,9 @@ final class Mentions
     }
 
     /**
-     * @param array<int, string> $people
+     * @param array<int|string, string> $people
      *
-     * @return array<int, string>
+     * @return array<int|string, string>
      */
     private static function byLength(array $people): array
     {

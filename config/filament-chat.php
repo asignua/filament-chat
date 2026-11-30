@@ -68,6 +68,10 @@ return [
         // Reply to a specific message: a quote above the text, a click jumps to the original.
         'replies' => true,
 
+        // Each person can mute a conversation: no bell, no toast, not in the total unread count
+        // (the conversation itself still shows its count). A mention still rings.
+        'mute' => true,
+
         // Authors edit their messages; `window` — minutes after sending (null = any time).
         'editing' => [
             'enabled' => true,

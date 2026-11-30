@@ -9,7 +9,6 @@ use Asignua\FilamentChat\Support\ChatManager;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
-use InvalidArgumentException;
 
 /**
  * The record types messages can point at, registered by the plugin
@@ -37,14 +36,6 @@ final class ReferenceRegistry
             return;
         }
 
-        if (!$type->hasIntegerKey()) {
-            throw new InvalidArgumentException(sprintf(
-                'Chat reference "%s": %s has a non-integer key; messages store the record id as an integer.',
-                $type->getKey(),
-                $type->getModel(),
-            ));
-        }
-
         $this->types[$type->getKey()] = $type;
     }
 
@@ -64,7 +55,12 @@ final class ReferenceRegistry
 
         $this->expand();
 
-        return $this->types;
+        // Records with UUID / ULID keys need the string `reference_id` (1.11); before that migration they are left out.
+        $string = array_filter($this->types, fn (ReferenceType $type): bool => !$type->hasIntegerKey());
+
+        return $string === [] || ChatConfig::stringReferencesAvailable()
+            ? $this->types
+            : array_diff_key($this->types, $string);
     }
 
     public function get(?string $key): ?ReferenceType
@@ -227,12 +223,7 @@ final class ReferenceRegistry
                 continue;
             }
 
-            $type = ReferenceType::resource($resource, $key);
-
-            // reference_id is an integer: UUID/ULID-keyed records are left out.
-            if ($type->hasIntegerKey()) {
-                $this->types[$key] = $type;
-            }
+            $this->types[$key] = ReferenceType::resource($resource, $key);
         }
     }
 }

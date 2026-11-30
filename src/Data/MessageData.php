@@ -17,7 +17,7 @@ final readonly class MessageData
     public function __construct(
         public string $body,
         public ?string $referenceType = null,
-        public ?int $referenceId = null,
+        public int|string|null $referenceId = null,
         public ?string $replyTo = null,
         public bool $allowEmpty = false,
     ) {}
@@ -32,8 +32,10 @@ final readonly class MessageData
         $id = $data['reference_id'] ?? null;
         $replyTo = $data['reply_to'] ?? null;
 
-        $type = is_string($type) && app(ChatManager::class)->references->get($type) !== null ? $type : null;
-        $id = is_numeric($id) && (int) $id > 0 ? (int) $id : null;
+        $reference = is_string($type) ? app(ChatManager::class)->references->get($type) : null;
+        $type = $reference !== null ? $type : null;
+        // A whole number, or a UUID / ULID when the referenced model has a string key.
+        $id = $reference?->key($id);
         $complete = $type !== null && $id !== null;
 
         return new self(

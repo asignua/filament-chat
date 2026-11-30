@@ -169,6 +169,14 @@ class FilamentChatPlugin implements Plugin
     }
 
     /**
+     * Each person can mute a conversation (on by default; needs the `add_muted_at…` migration).
+     */
+    public function mute(bool $condition = true): static
+    {
+        return $this->set('features.mute', $condition);
+    }
+
+    /**
      * "Online" dots and "last seen" (on by default; off — nothing is shown or recorded).
      */
     public function presence(bool $condition = true): static

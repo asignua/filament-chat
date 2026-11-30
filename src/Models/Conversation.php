@@ -8,6 +8,7 @@ use Asignua\FilamentChat\Concerns\HasPublicUlid;
 use Asignua\FilamentChat\Enums\ConversationType;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
+use Asignua\FilamentChat\Support\Keys;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $ulid
  * @property ConversationType $type
  * @property string|null $title
- * @property int|null $created_by_user_id
+ * @property int|string|null $created_by_user_id
  * @property string|null $direct_key
  * @property string|null $tenant_type
  * @property string|null $tenant_id
@@ -86,7 +87,7 @@ class Conversation extends Model
         }
 
         return $this->participants
-            ->first(fn (Participant $participant): bool => $participant->user_id !== $viewer->getKey())
+            ->first(fn (Participant $participant): bool => !Keys::same($participant->user_id, $viewer->getKey()))
             ?->user;
     }
 

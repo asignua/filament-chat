@@ -7,6 +7,8 @@ namespace Asignua\FilamentChat\Models;
 use Asignua\FilamentChat\Concerns\HasPublicUlid;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
+use Asignua\FilamentChat\Support\Keys;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,12 +24,12 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $ulid
  * @property int $conversation_id
- * @property int|null $user_id
+ * @property int|string|null $user_id
  * @property string $body
  * @property string|null $reference_type
- * @property int|null $reference_id
+ * @property int|string|null $reference_id
  * @property int|null $reply_to_id
- * @property list<int>|null $mentions
+ * @property list<int|string>|null $mentions
  * @property Carbon|null $edited_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -56,11 +58,24 @@ class Message extends Model
     }
 
     /**
-     * @return list<int>
+     * The referenced record's key: an int for integer keys (the column is a string since 1.11, so
+     * "42" comes back as 42, as before), a UUID / ULID string as is.
+     *
+     * @return Attribute<int|string|null, int|string|null>
+     */
+    protected function referenceId(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value): int|string|null => Keys::normalize($value),
+        );
+    }
+
+    /**
+     * @return list<int|string>
      */
     public function mentionIds(): array
     {
-        return array_map(intval(...), $this->mentions ?? []);
+        return Keys::many($this->mentions ?? []);
     }
 
     /**

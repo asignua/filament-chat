@@ -13,14 +13,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table(config('filament-chat.tables.participants', 'conversation_participants'), function (Blueprint $table): void {
+        Schema::table(config('filament-chat.tables.participants', 'chat_participants'), function (Blueprint $table): void {
             $table->timestamp('last_read_at')->nullable()->after('last_read_message_id');
         });
     }
 
     public function down(): void
     {
-        Schema::table(config('filament-chat.tables.participants', 'conversation_participants'), function (Blueprint $table): void {
+        Schema::table(config('filament-chat.tables.participants', 'chat_participants'), function (Blueprint $table): void {
             $table->dropColumn('last_read_at');
         });
     }

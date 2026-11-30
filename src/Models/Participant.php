@@ -16,11 +16,12 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $ulid
  * @property int $conversation_id
- * @property int $user_id
+ * @property int|string $user_id
  * @property int|null $last_read_message_id
  * @property Carbon|null $last_read_at
  * @property Carbon|null $joined_at
  * @property Carbon|null $left_at
+ * @property Carbon|null $muted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Conversation $conversation
@@ -43,12 +44,21 @@ class Participant extends Model
             'last_read_at' => 'datetime',
             'joined_at' => 'datetime',
             'left_at' => 'datetime',
+            'muted_at' => 'datetime',
         ];
     }
 
     public function isActive(): bool
     {
         return $this->left_at === null;
+    }
+
+    /**
+     * The person muted the conversation (1.11; false without the migration or with the feature off).
+     */
+    public function isMuted(): bool
+    {
+        return ChatConfig::mute() && $this->muted_at !== null;
     }
 
     /**

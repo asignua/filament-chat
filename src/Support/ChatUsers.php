@@ -208,29 +208,60 @@ final class ChatUsers
     /**
      * The subset of the given keys that belongs to people one can write to.
      *
-     * @param list<int> $ids
+     * @param list<int|string> $ids
      *
-     * @return list<int>
+     * @return list<int|string>
      */
     public static function chattableIds(array $ids): array
     {
+        $ids = self::keys($ids);
+
         if ($ids === []) {
             return [];
         }
 
-        return array_values(array_map(intval(...), self::query()->whereKey($ids)->pluck((new (ChatConfig::userModel()))->getKeyName())->all()));
+        return Keys::many(self::query()->whereKey($ids)->pluck((new (ChatConfig::userModel()))->getKeyName())->all());
     }
 
     public static function findChattable(mixed $id): ?Model
     {
-        return is_numeric($id) ? self::query()->whereKey((int) $id)->first() : null;
+        $id = self::key($id);
+
+        return $id !== null ? self::query()->whereKey($id)->first() : null;
     }
 
     public static function find(mixed $id): ?Model
     {
         $model = ChatConfig::userModel();
+        $id = self::key($id);
 
-        return is_numeric($id) ? $model::query()->find((int) $id) : null;
+        return $id !== null ? $model::query()->find($id) : null;
+    }
+
+    /**
+     * A person's key from outside (a form, an event), or null when it cannot be one: with integer
+     * keys only whole numbers count, so a stray string never reaches an integer column.
+     */
+    public static function key(mixed $id): int|string|null
+    {
+        $id = Keys::normalize($id);
+
+        return $id === null || (is_string($id) && self::integerKeys()) ? null : $id;
+    }
+
+    /**
+     * @param iterable<mixed> $ids
+     *
+     * @return list<int|string>
+     */
+    public static function keys(iterable $ids): array
+    {
+        return array_values(array_filter(Keys::many($ids), fn (int|string $id): bool => !(is_string($id) && self::integerKeys())));
+    }
+
+    private static function integerKeys(): bool
+    {
+        return in_array((new (ChatConfig::userModel()))->getKeyType(), ['int', 'integer'], true);
     }
 
     /**

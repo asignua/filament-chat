@@ -8,6 +8,7 @@ use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\Keys;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,7 +26,7 @@ use InvalidArgumentException;
 class MessageRepository
 {
     /**
-     * @param list<int> $mentions
+     * @param list<int|string> $mentions
      */
     public function create(Conversation $conversation, Model $author, MessageData $data, array $mentions = [], ?int $replyToId = null): Message
     {
@@ -34,7 +35,7 @@ class MessageRepository
         $model = ChatConfig::messageModel();
         $message = new $model;
         $message->conversation_id = $conversation->id;
-        $message->user_id = (int) $author->getKey();
+        $message->user_id = $author->getKey();
         $message->body = $body;
         $message->reference_type = $data->referenceType;
         $message->reference_id = $data->referenceId;
@@ -52,7 +53,7 @@ class MessageRepository
     /**
      * New text of a message; the reference stays.
      *
-     * @param list<int> $mentions
+     * @param list<int|string> $mentions
      */
     public function update(Message $message, string $body, array $mentions = []): Message
     {
@@ -117,20 +118,17 @@ class MessageRepository
      * Ids of the authors of the messages in `($after, $upTo]` — whose ✓✓ can change
      * when a member's read pointer moves over that range.
      *
-     * @return list<int>
+     * @return list<int|string>
      */
     public function authorIdsBetween(Conversation $conversation, ?int $after, int $upTo, ?Closure $scope = null): array
     {
-        return array_values(array_map(
-            intval(...),
-            $this->query($conversation, $scope)
-                ->where('id', '>', $after ?? 0)
-                ->where('id', '<=', $upTo)
-                ->whereNotNull('user_id')
-                ->distinct()
-                ->pluck('user_id')
-                ->all(),
-        ));
+        return Keys::many($this->query($conversation, $scope)
+            ->where('id', '>', $after ?? 0)
+            ->where('id', '<=', $upTo)
+            ->whereNotNull('user_id')
+            ->distinct()
+            ->pluck('user_id')
+            ->all());
     }
 
     public function hasOlderThan(Conversation $conversation, int $messageId, ?Closure $scope = null): bool

@@ -56,6 +56,7 @@ Every config key has a plugin setter; the plugin wins. Closures exist only on th
 | avatars / replies | `features.avatars` / `features.replies` | `->avatars(false)` / `->replies(false)` |
 | avatar URL (null = initials) | — (default: Filament's avatar provider) | `->avatarUsing(fn ($u): ?string => …)` |
 | groups / reactions / mentions / ✓✓ | `features.groups` / `.reactions` / `.mentions` / `.read_receipts` | `->groups(false)` … `->readReceipts(false)` |
+| mute a conversation (per person; a mention still rings) | `features.mute` | `->mute(false)` |
 | presence (online dot, last seen), online window | `presence.enabled` / `.online_seconds` / `.heartbeat_seconds` | `->presence(false)`, `->presenceOnlineSeconds(120)`, `->hidePresenceUsing(fn ($person, $viewer): bool => …)` |
 | editing, time window | `features.editing.enabled` / `.window` (minutes) | `->editing(true, 15)` |
 | page size, max length | `messages.page_size` / `.max_length` | — |
@@ -67,6 +68,18 @@ Every config key has a plugin setter; the plugin wins. Closures exist only on th
 | dock, pin, tab badge | `ui.dock` / `.pinnable` / `.tab_badge` | `->dock(false)` / `->pinnable(false)` / `->tabBadge(false)` |
 | colour, slug, navigation | `ui.color` / `.slug` / `.navigation.*` | `->color()` / `->slug()` / `->navigationGroup()` / `->navigationSort()` / `->navigationIcon()` |
 | own models / table names | `models.*` / `tables.*` | — (change tables BEFORE migrating) |
+
+## UUID / ULID keys and upgrading to 1.11
+
+- User models with `HasUuids` / `HasUlids` (or any string key) work: the migrations take the
+  `user_id` column type from the user model. Set `users.model` BEFORE the first migrate. An install
+  from before 1.11 keeps integer columns.
+- Records with UUID / ULID keys can be referenced: `reference_id` is a string. On an install from
+  before 1.11, run the new `change_reference_id_to_string_on_filament_chat_messages` migration;
+  until then such models are silently not offered.
+- Mute needs `add_muted_at_to_filament_chat_participants`; without it the 🔕 button is hidden.
+- Both: `php artisan vendor:publish --tag=filament-chat-migrations && php artisan migrate`.
+- Compare keys with `Asignua\FilamentChat\Support\Keys::same($a, $b)`, never `(int)` casts.
 
 ## Upgrading from 1.1
 

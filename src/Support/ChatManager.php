@@ -55,6 +55,12 @@ final class ChatManager
     /** Whether the participants table has `last_read_at` (see ChatConfig::readTimeAvailable()); null — not yet. */
     public ?bool $readTimeColumn = null;
 
+    /** Whether `reference_id` is a string column (see ChatConfig::stringReferencesAvailable()); null — not yet. */
+    public ?bool $stringReferences = null;
+
+    /** Whether the participants table has `muted_at` (see ChatConfig::muteAvailable()); null — not yet. */
+    public ?bool $muteColumn = null;
+
     /** Whether the presences table exists (see ChatConfig::presenceAvailable()); null — not yet. */
     public ?bool $presenceTable = null;
 

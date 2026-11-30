@@ -43,8 +43,9 @@ class ChatDock extends Component
     public const string EVENT_TOGGLE = 'filament-chat-toggle';
 
     /**
-     * Browser event: a new message from someone else — `{conversation, message, open}`; `open` — that conversation is on the
-     * screen (the browser alone knows whether the tab is visible). Without a socket: the counter grew, all three empty.
+     * Browser event: a new message from someone else — `{conversation, message, open, muted}`; `open` — that conversation is
+     * on the screen (the browser alone knows whether the tab is visible), `muted` — the person muted it (stay silent).
+     * Without a socket: the counter grew (muted conversations do not count), `conversation` and `message` empty.
      */
     public const string EVENT_INCOMING = 'filament-chat-incoming';
 
@@ -132,13 +133,16 @@ class ChatDock extends Component
 
         // On the screen: in the open slide-over, or in the Chat page's own window (the counter is quiet there).
         $onScreen = $this->conversation === $ulid && ($this->panelOpen || $this->quiet);
-        $this->dispatch(self::EVENT_INCOMING, conversation: $ulid, message: $messageUlid, open: $onScreen);
+        $conversation = ChatConfig::mute() || (!$this->quiet && ChatConfig::toasts() && !$onScreen)
+            ? app(ConversationRepository::class)->findByUlid($ulid)
+            : null;
+        $muted = $conversation !== null && app(ConversationRepository::class)->isMuted($conversation, $user);
+        $this->dispatch(self::EVENT_INCOMING, conversation: $ulid, message: $messageUlid, open: $onScreen, muted: $muted);
 
-        if ($this->quiet || !ChatConfig::toasts() || $onScreen) {
+        // A muted conversation gets no toast (a mention still reaches the bell).
+        if ($this->quiet || !ChatConfig::toasts() || $onScreen || $muted) {
             return;
         }
-
-        $conversation = app(ConversationRepository::class)->findByUlid($ulid);
 
         if ($conversation === null || !Gate::allows('view', $conversation)) {
             return;
@@ -173,7 +177,7 @@ class ChatDock extends Component
 
         // Without a socket the poll is the only news: a grown counter is a new message (the socket announces its own).
         if ($this->counted && $this->unread > $previous && !ChatConfig::realtime()) {
-            $this->dispatch(self::EVENT_INCOMING, conversation: null, message: null, open: false);
+            $this->dispatch(self::EVENT_INCOMING, conversation: null, message: null, open: false, muted: false);
         }
 
         $this->counted = true;

@@ -40,7 +40,7 @@ class ReactionRepository
 
             $row = $existing ?? new $model;
             $row->chat_message_id = $message->id;
-            $row->user_id = (int) $user->getKey();
+            $row->user_id = $user->getKey();
             $row->reaction = $reaction;
             $row->save();
 

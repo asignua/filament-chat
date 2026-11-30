@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A model with a UUID key — references cannot point at it (reference_id is an integer).
+ * A model with a UUID key, for references to records with string keys.
  *
  * @property string $id
  */

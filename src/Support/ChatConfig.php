@@ -141,6 +141,11 @@ final class ChatConfig
     /**
      * Replies are on in the config and the reply migration has been run.
      */
+    public static function mute(): bool
+    {
+        return (bool) config('filament-chat.features.mute', true) && self::muteAvailable();
+    }
+
     public static function replies(): bool
     {
         return (bool) config('filament-chat.features.replies', true) && self::repliesAvailable();
@@ -179,6 +184,45 @@ final class ChatConfig
         }
 
         return $manager->readTimeColumn;
+    }
+
+    /**
+     * Whether `reference_id` is a string column (1.11), so records with UUID / ULID keys can be referenced.
+     * Installs from 1.11 on have it; older ones after the `change_reference_id_to_string…` migration.
+     * Without it such records are simply not offered. Checked once per application instance.
+     */
+    public static function stringReferencesAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->stringReferences === null) {
+            try {
+                $model = self::messageModel();
+                $type = (new $model)->getConnection()->getSchemaBuilder()->getColumnType(self::table('messages'), 'reference_id');
+                $manager->stringReferences = in_array(strtolower($type), ['string', 'varchar', 'char', 'text', 'nvarchar', 'character varying'], true);
+            } catch (Throwable) {
+                $manager->stringReferences = false;
+            }
+        }
+
+        return $manager->stringReferences;
+    }
+
+    /**
+     * Whether the participants table has the `muted_at` column (1.11). Without it nobody can mute a
+     * conversation and everything works as before. Checked once per application instance.
+     */
+    public static function muteAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->muteColumn === null) {
+            $model = self::participantModel();
+            $manager->muteColumn = (new $model)->getConnection()->getSchemaBuilder()
+                ->hasColumn(self::table('participants'), 'muted_at');
+        }
+
+        return $manager->muteColumn;
     }
 
     // --- Presence ---------------------------------------------------------------

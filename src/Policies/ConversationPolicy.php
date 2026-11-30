@@ -6,6 +6,8 @@ namespace Asignua\FilamentChat\Policies;
 
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
+use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Model;
 
@@ -21,6 +23,9 @@ class ConversationPolicy
 
     /** Ability: leave a group. */
     public const string LEAVE = 'leave';
+
+    /** Ability: mute / unmute the conversation for oneself. */
+    public const string MUTE = 'mute';
 
     public function __construct(private readonly ConversationRepository $conversations) {}
 
@@ -47,13 +52,18 @@ class ConversationPolicy
     public function update(Model $user, Conversation $conversation): bool
     {
         return $conversation->isGroup()
-            && $conversation->created_by_user_id === $user->getKey()
+            && Keys::same($conversation->created_by_user_id, $user->getKey())
             && $this->send($user, $conversation);
     }
 
     public function leave(Model $user, Conversation $conversation): bool
     {
         return $conversation->isGroup() && $this->send($user, $conversation);
+    }
+
+    public function mute(Model $user, Conversation $conversation): bool
+    {
+        return ChatConfig::mute() && $this->send($user, $conversation);
     }
 
     /**

@@ -13,11 +13,13 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Notifications\MentionNotification;
 use Asignua\FilamentChat\Notifications\NewMessageNotification;
+use Asignua\FilamentChat\Policies\ConversationPolicy;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Repositories\MessageRepository;
 use Asignua\FilamentChat\Repositories\ReactionRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Mentions;
 use Asignua\FilamentChat\Support\Tenancy;
 use Closure;
@@ -87,16 +89,17 @@ class ChatService
         if (ChatConfig::databaseNotifications()) {
             // Someone detached from the tenant since is still a member of the conversation, but gets no text of it.
             $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
+            $muted = $this->conversations->mutedMemberIds($conversation);
 
             foreach ($members as $member) {
-                if (!in_array($member->getKey(), $belonging, true) || $member->getKey() === $author->getKey() || !method_exists($member, 'notify')) {
+                if (!Keys::in($member->getKey(), $belonging) || Keys::same($member->getKey(), $author->getKey()) || !method_exists($member, 'notify')) {
                     continue;
                 }
 
-                // A mention always rings; otherwise only the first unread message does.
-                if (in_array((int) $member->getKey(), $mentions, true)) {
+                // A mention always rings, even in a muted conversation; otherwise only the first unread message does.
+                if (Keys::in($member->getKey(), $mentions)) {
                     $member->notify(new MentionNotification($conversation, $message));
-                } elseif ($this->conversations->unreadIn($conversation, $member) === 1) {
+                } elseif (!Keys::in($member->getKey(), $muted) && $this->conversations->unreadIn($conversation, $member) === 1) {
                     $member->notify(new NewMessageNotification($conversation, $message));
                 }
             }
@@ -127,14 +130,14 @@ class ChatService
 
         $this->broadcast($conversation, $this->conversations->activeMemberKeys($conversation));
 
-        $added = array_diff($mentions, $before);
+        $added = array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $before)));
 
         if ($added !== [] && ChatConfig::databaseNotifications()) {
             $members = $this->conversations->activeMembers($conversation);
             $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
 
             foreach ($members as $member) {
-                if (in_array($member->getKey(), $belonging, true) && in_array((int) $member->getKey(), $added, true) && method_exists($member, 'notify')) {
+                if (Keys::in($member->getKey(), $belonging) && Keys::in($member->getKey(), $added) && method_exists($member, 'notify')) {
                     $member->notify(new MentionNotification($conversation, $message));
                 }
             }
@@ -146,7 +149,7 @@ class ChatService
     /**
      * Active members (but the author) mentioned in the text by name.
      *
-     * @return list<int>
+     * @return list<int|string>
      */
     private function mentionsIn(Conversation $conversation, Model $author, string $body): array
     {
@@ -157,8 +160,8 @@ class ChatService
         $people = [];
 
         foreach ($this->conversations->activeMembers($conversation) as $member) {
-            if ($member->getKey() !== $author->getKey()) {
-                $people[(int) $member->getKey()] = ChatUsers::name($member);
+            if (!Keys::same($member->getKey(), $author->getKey())) {
+                $people[$member->getKey()] = ChatUsers::name($member);
             }
         }
 
@@ -189,7 +192,7 @@ class ChatService
         $keys = [ChatUsers::broadcastKey($user)];
 
         if (ChatConfig::readReceipts()) {
-            $authors = array_diff($this->messages->authorIdsBetween($conversation, $before, $messageId), [(int) $user->getKey()]);
+            $authors = array_diff($this->messages->authorIdsBetween($conversation, $before, $messageId), [$user->getKey()]);
 
             if ($authors !== []) {
                 $model = ChatConfig::userModel();
@@ -257,6 +260,23 @@ class ChatService
         $this->conversations->leave($conversation, $user);
 
         $this->broadcast($conversation, [...$this->conversations->activeMemberKeys($conversation), ChatUsers::broadcastKey($user)]);
+    }
+
+    /**
+     * Mute or unmute the conversation for this person (an active member). Their other tabs are told,
+     * so the badge and the list follow.
+     */
+    public function setMuted(Conversation $conversation, Model $user, bool $muted): void
+    {
+        $this->ensureInTenant($conversation);
+
+        if (!Gate::forUser($user)->allows(ConversationPolicy::MUTE, $conversation)) {
+            throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
+        }
+
+        if ($this->conversations->setMuted($conversation, $user, $muted)) {
+            $this->broadcast($conversation, [ChatUsers::broadcastKey($user)]);
+        }
     }
 
     /**

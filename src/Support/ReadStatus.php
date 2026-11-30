@@ -16,8 +16,8 @@ use Asignua\FilamentChat\Models\Participant;
 final readonly class ReadStatus
 {
     /**
-     * @param array<int, int>    $pointers user key → last read message (0 — nothing yet)
-     * @param array<int, string> $names    user key → name for the hint
+     * @param array<int|string, int>    $pointers user key → last read message (0 — nothing yet)
+     * @param array<int|string, string> $names    user key → name for the hint
      */
     private function __construct(
         private array $pointers,
@@ -27,13 +27,13 @@ final readonly class ReadStatus
     /**
      * @param iterable<Participant> $participants with `user` loaded
      */
-    public static function for(iterable $participants, int $authorId): self
+    public static function for(iterable $participants, int|string $authorId): self
     {
         $pointers = [];
         $names = [];
 
         foreach ($participants as $participant) {
-            if ($participant->user_id === $authorId || !$participant->isActive()) {
+            if (Keys::same($participant->user_id, $authorId) || !$participant->isActive()) {
                 continue;
             }
 
