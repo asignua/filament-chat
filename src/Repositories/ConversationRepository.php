@@ -482,9 +482,17 @@ class ConversationRepository
             ->count();
     }
 
+    /**
+     * Unread in one conversation: asks the record-access resolver about this conversation only — no scan of the
+     * person's other record conversations (it runs per recipient on every send).
+     */
     public function unreadIn(Conversation $conversation, Model $user): int
     {
-        return $this->unreadQuery($user)->where('m.conversation_id', $conversation->id)->count();
+        if (!RecordAccess::allows($conversation, $user, RecordAccess::LIST)) {
+            return 0;
+        }
+
+        return $this->unreadQuery($user, excludeDenied: false)->where('m.conversation_id', $conversation->id)->count();
     }
 
     /**
@@ -553,9 +561,9 @@ class ConversationRepository
 
     /**
      * Other people's unread messages in conversations the person is in now (and, where an add-on decides, may see
-     * listed).
+     * listed — `$excludeDenied` false: the caller asked about its one conversation itself).
      */
-    private function unreadQuery(Model $user): QueryBuilder
+    private function unreadQuery(Model $user, bool $excludeDenied = true): QueryBuilder
     {
         $model = new (ChatConfig::messageModel());
         // A message model with soft deletes (an extension's): a deleted message is nothing to read.
@@ -573,7 +581,7 @@ class ConversationRepository
                 ->whereNull('p.last_read_message_id')
                 ->orWhereColumn('m.id', '>', 'p.last_read_message_id'));
 
-        $denied = RecordAccess::deniedIds($user, RecordAccess::LIST);
+        $denied = $excludeDenied ? RecordAccess::deniedIds($user, RecordAccess::LIST) : [];
 
         if ($denied !== []) {
             $query->whereNotIn('m.conversation_id', $denied);
@@ -617,13 +625,7 @@ class ConversationRepository
         $participant = $conversation->participants()->where('user_id', $userId)->first();
 
         if ($participant !== null) {
-            if (!$participant->isActive()) {
-                $participant->left_at = null;
-                $participant->joined_at = now();
-                // Coming back is joining again: what was written while away is history, not unread.
-                $participant->last_read_message_id = $conversation->messages()->max('id');
-                $participant->save();
-            }
+            $this->rejoin($conversation, $participant);
 
             return;
         }
@@ -634,6 +636,29 @@ class ConversationRepository
         $participant->user_id = $userId;
         $participant->joined_at = now();
         // History before joining is not "unread": the pointer starts at the latest message.
+        $participant->last_read_message_id = $conversation->messages()->max('id');
+
+        try {
+            // A savepoint: inside the caller's transaction a failed insert must not abort it (PostgreSQL).
+            DB::transaction(fn (): bool => $participant->save());
+        } catch (UniqueConstraintViolationException $e) {
+            // A parallel request joined them first (two first messages at once): that row is theirs.
+            $this->rejoin($conversation, $conversation->participants()->where('user_id', $userId)->first() ?? throw $e);
+        }
+    }
+
+    /**
+     * Bring back a member who left; nothing for one who is in.
+     */
+    private function rejoin(Conversation $conversation, Participant $participant): void
+    {
+        if ($participant->isActive()) {
+            return;
+        }
+
+        $participant->left_at = null;
+        $participant->joined_at = now();
+        // Coming back is joining again: what was written while away is history, not unread.
         $participant->last_read_message_id = $conversation->messages()->max('id');
         $participant->save();
     }

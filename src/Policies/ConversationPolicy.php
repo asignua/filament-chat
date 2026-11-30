@@ -75,12 +75,12 @@ class ConversationPolicy
 
     public function leave(Model $user, Conversation $conversation): bool
     {
-        return $conversation->isMultiParty() && $this->send($user, $conversation) && $this->memberOfRecord($user, $conversation);
+        return $conversation->isMultiParty() && $this->stays($user, $conversation);
     }
 
     public function mute(Model $user, Conversation $conversation): bool
     {
-        return ChatConfig::mute() && $this->send($user, $conversation) && $this->memberOfRecord($user, $conversation);
+        return ChatConfig::mute() && $this->stays($user, $conversation);
     }
 
     private function isActiveMember(Model $user, Conversation $conversation): bool
@@ -89,12 +89,18 @@ class ConversationPolicy
     }
 
     /**
-     * Leaving and muting need membership: where the resolver decides, "may write" does not imply it. Elsewhere `send`
-     * has already checked it — no second query.
+     * Leaving and muting: an active member. Where the resolver decides, one who may still view it — a read-only
+     * participant (may view, not write) still mutes or leaves; elsewhere the `send` rule, which is exactly that.
      */
-    private function memberOfRecord(Model $user, Conversation $conversation): bool
+    private function stays(Model $user, Conversation $conversation): bool
     {
-        return !RecordAccess::decides($conversation) || $this->isActiveMember($user, $conversation);
+        if (!RecordAccess::decides($conversation)) {
+            return $this->send($user, $conversation);
+        }
+
+        return Tenancy::owns($conversation) && PanelScope::owns($conversation)
+            && RecordAccess::allows($conversation, $user, RecordAccess::VIEW)
+            && $this->isActiveMember($user, $conversation);
     }
 
     /**

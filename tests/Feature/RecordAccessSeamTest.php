@@ -7,18 +7,23 @@ namespace Asignua\FilamentChat\Tests\Feature;
 use Asignua\FilamentChat\Events\ChatUpdated;
 use Asignua\FilamentChat\Livewire\ChatDock;
 use Asignua\FilamentChat\Models\Conversation;
+use Asignua\FilamentChat\Policies\ConversationPolicy;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Services\ChatService;
+use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Workbench\App\Models\Token;
 use Workbench\App\Models\User;
 
 /**
@@ -75,7 +80,9 @@ class RecordAccessSeamTest extends TestCase
         $this->assertSame(0, $repo->unreadTotalFor($reader));
         $this->assertSame([], $repo->unreadByConversation($reader));
         Notification::assertNothingSentTo($reader);
-        Event::assertDispatched(ChatUpdated::class, fn (ChatUpdated $e): bool => !in_array(ChatUsers::broadcastKey($reader), $e->recipients, true));
+        $events = Event::dispatched(ChatUpdated::class);
+        $this->assertNotEmpty($events);
+        $this->assertTrue($events->every(fn (array $args): bool => !in_array(ChatUsers::broadcastKey($reader), $args[0]->recipients, true)), 'no event reaches the hidden participant');
     }
 
     public function test_the_dock_marks_a_conversation_without_notify_as_muted(): void
@@ -167,10 +174,120 @@ class RecordAccessSeamTest extends TestCase
         $this->assertStringNotContainsString('subject', implode(' ', array_column(DB::getQueryLog(), 'query')));
     }
 
+    public function test_sending_asks_about_this_conversation_only_however_many_record_conversations_recipients_have(): void
+    {
+        $reader = $this->user();
+        $repo = app(ConversationRepository::class);
+
+        foreach (range(1, 5) as $i) {
+            $repo->createForSubject($this->note('Other '.$i), $reader);
+        }
+
+        $this->allowAll($this->me);
+        $this->allowAll($reader);
+        $this->send($this->c, $reader, 'joined');
+        $asked = [];
+        app(ChatManager::class)->recordAccessUsing(function (Conversation $c, Model $u, string $a) use (&$asked): bool {
+            $asked[] = $c->id;
+
+            return in_array($a.':'.$u->getKey(), $this->allowed, true);
+        });
+        Notification::fake();
+        DB::enableQueryLog();
+        $this->send($this->c, $this->me, 'news');
+        $this->assertSame([$this->c->id], array_values(array_unique($asked)), 'no scan of the recipients\' other record conversations');
+        $this->assertLessThanOrEqual(8, count($asked));
+        $this->assertCount(0, array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q): bool => str_contains($q, '"type" = ?')), 'no deniedIds() query');
+    }
+
+    public function test_a_read_only_participant_may_still_mute_and_leave_but_not_write(): void
+    {
+        $reader = $this->user();
+        $this->allowAll($reader);
+        $this->send($this->c, $reader, 'joined');
+        $this->allowed = ['view:'.$reader->getKey(), 'list:'.$reader->getKey()];
+        $this->assertFalse(Gate::forUser($reader)->allows(ConversationPolicy::SEND, $this->c));
+        $this->assertSame(ChatConfig::mute(), Gate::forUser($reader)->allows(ConversationPolicy::MUTE, $this->c));
+        $this->assertTrue(Gate::forUser($reader)->allows(ConversationPolicy::LEAVE, $this->c));
+
+        $outsider = $this->user();
+        $this->allowed[] = 'view:'.$outsider->getKey();
+        $this->allowed[] = 'send:'.$outsider->getKey();
+        $this->assertFalse(Gate::forUser($outsider)->allows(ConversationPolicy::LEAVE, $this->c), 'not a member: nothing to leave');
+        $this->assertFalse(Gate::forUser($outsider)->allows(ConversationPolicy::MUTE, $this->c));
+
+        $this->allowed = [];
+        $this->assertFalse(Gate::forUser($reader)->allows(ConversationPolicy::LEAVE, $this->c), 'no view: no say');
+    }
+
+    public function test_two_first_messages_at_once_join_the_author_once(): void
+    {
+        $reader = $this->user();
+        $this->allowAll($reader);
+        $model = ChatConfig::participantModel();
+        $raced = false;
+        $table = ChatConfig::table('participants');
+        // A parallel request stores the author's participant row right after our lookup missed it.
+        DB::listen(function (QueryExecuted $query) use (&$raced, $reader, $table): void {
+            if ($raced || !str_starts_with($query->sql, 'select * from "'.$table.'"') || !in_array($reader->getKey(), $query->bindings, true)) {
+                return;
+            }
+
+            $raced = true;
+            DB::table($table)->insert([
+                'ulid' => (string) Str::ulid(),
+                'conversation_id' => $this->c->id,
+                'user_id' => $reader->getKey(),
+                'joined_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $message = $this->send($this->c, $reader, 'Hi');
+        $this->assertTrue($raced);
+        $this->assertTrue($message->exists);
+        $this->assertSame(1, $model::query()->where('conversation_id', $this->c->id)->where('user_id', $reader->getKey())->count());
+        $this->assertContains($reader->getKey(), app(ConversationRepository::class)->activeMemberIds($this->c));
+    }
+
+    public function test_a_record_key_in_another_case_still_finds_its_record(): void
+    {
+        $token = UpperCaseToken::query()->create(['name' => 'T']);
+        $id = strtolower((string) $token->getKey());
+        $c = app(ConversationRepository::class)->createForSubject($token, $this->me);
+        // The database hands the key back in another case than the one stored (a UUID on a case-insensitive collation).
+        DB::table(ChatConfig::table('conversations'))->where('id', $c->id)->update(['subject_id' => ' '.$id.' ']);
+        $seen = [];
+        app(ChatManager::class)->recordAccessUsing(function (Conversation $c, Model $u, string $a) use (&$seen): bool {
+            $seen[$c->id] = $c->getRelation('subject')?->getAttribute('name');
+
+            return true;
+        });
+        RecordAccess::deniedIds($this->me, RecordAccess::LIST);
+        $this->assertSame('T', $seen[$c->id] ?? null);
+        $this->assertNotSame($id, $token->getKey(), 'the model reports the key upper-cased');
+    }
+
     private function allowAll(Model $user): void
     {
         foreach ([RecordAccess::VIEW, RecordAccess::SEND, RecordAccess::LIST, RecordAccess::NOTIFY] as $ability) {
             $this->allowed[] = $ability.':'.$user->getKey();
         }
+    }
+}
+
+/**
+ * A UUID model whose key comes back upper-cased — as a case-insensitive database may hand back a key stored lower-case.
+ */
+class UpperCaseToken extends Token
+{
+    protected $table = 'tokens';
+
+    public function getKey(): mixed
+    {
+        $key = parent::getKey();
+
+        return is_string($key) ? strtoupper($key) : $key;
     }
 }

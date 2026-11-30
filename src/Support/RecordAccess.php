@@ -114,7 +114,8 @@ final class RecordAccess
 
     /**
      * Put each conversation's record on its `subject` relation: the ones not yet remembered are loaded with one query
-     * per record type.
+     * per record type. Keys are compared in their {@see Keys} form; a string key the database matched in another case
+     * (a UUID on a case-insensitive collation) is taken when no record has the exact key.
      *
      * @param array<int, Conversation> $conversations
      */
@@ -123,51 +124,62 @@ final class RecordAccess
         $missing = [];
 
         foreach ($conversations as $conversation) {
-            $key = self::subjectKeyOf($conversation);
+            $subject = self::subjectOf($conversation);
 
-            if ($key !== null && !$conversation->relationLoaded('subject') && !array_key_exists($key, $this->subjects)) {
-                [$type, $id] = explode('|', $key, 2);
-                $missing[$type][] = $id;
+            if ($subject !== null && !$conversation->relationLoaded('subject') && !array_key_exists($subject[0].'|'.$subject[1], $this->subjects)) {
+                $missing[$subject[0]][(string) $subject[1]] = $subject[1];
             }
         }
 
         foreach ($missing as $type => $ids) {
-            $class = Relation::getMorphedModel($type) ?? $type;
-            $ids = array_values(array_unique($ids));
+            $class = self::classOf($type);
+            $records = $class !== null
+                ? $class::query()->whereIn((new $class)->getQualifiedKeyName(), array_values($ids))->get()
+                : collect();
 
             foreach ($ids as $id) {
-                $this->subjects[$type.'|'.$id] = null;
-            }
-
-            if (!is_a($class, Model::class, true)) {
-                continue;
-            }
-
-            $instance = new $class;
-
-            foreach ($class::query()->whereIn($instance->getQualifiedKeyName(), $ids)->get() as $record) {
-                $this->subjects[$type.'|'.$record->getKey()] = $record;
+                $this->subjects[$type.'|'.$id] = $records->first(fn (Model $record): bool => Keys::same(Keys::forModel($record, $record->getKey()), $id))
+                    ?? (is_string($id) ? $records->first(fn (Model $record): bool => strcasecmp((string) $record->getKey(), $id) === 0) : null);
             }
         }
 
         foreach ($conversations as $conversation) {
-            $key = self::subjectKeyOf($conversation);
+            $subject = self::subjectOf($conversation);
 
-            if ($key !== null && !$conversation->relationLoaded('subject')) {
-                $conversation->setRelation('subject', $this->subjects[$key] ?? null);
+            if ($subject !== null && !$conversation->relationLoaded('subject')) {
+                $conversation->setRelation('subject', $this->subjects[$subject[0].'|'.$subject[1]] ?? null);
             }
         }
     }
 
     /**
-     * "{morph class}|{key}" of the conversation's record; null — it has none. Reads the loaded attributes only.
+     * [morph class, key in its Keys form] of the conversation's record; null — it has none. Reads the loaded
+     * attributes only.
+     *
+     * @return array{0: string, 1: int|string}|null
      */
-    private static function subjectKeyOf(Conversation $conversation): ?string
+    private static function subjectOf(Conversation $conversation): ?array
     {
         $attributes = $conversation->getAttributes();
         $type = $attributes['subject_type'] ?? null;
-        $id = $attributes['subject_id'] ?? null;
 
-        return is_string($type) && $type !== '' && $id !== null && (string) $id !== '' ? $type.'|'.$id : null;
+        if (!is_string($type) || $type === '') {
+            return null;
+        }
+
+        $class = self::classOf($type);
+        $id = $class !== null ? Keys::forModel($class, $attributes['subject_id'] ?? null) : Keys::normalize($attributes['subject_id'] ?? null);
+
+        return $id !== null ? [$type, $id] : null;
+    }
+
+    /**
+     * @return class-string<Model>|null
+     */
+    private static function classOf(string $type): ?string
+    {
+        $class = Relation::getMorphedModel($type) ?? $type;
+
+        return is_a($class, Model::class, true) ? $class : null;
     }
 }
