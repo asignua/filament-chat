@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Workbench\App\Providers;
 
 use Asignua\FilamentChat\FilamentChatPlugin;
+use Asignua\FilamentChat\Support\ChatManager;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -26,6 +27,8 @@ class VolunteerPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        app(ChatManager::class)->allowMultiplePanels();
+
         return $panel
             ->id('volunteer')
             ->path('volunteer')

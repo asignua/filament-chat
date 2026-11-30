@@ -83,6 +83,7 @@ class PanelSettingsTest extends TestCase
     public function test_hooks_registered_before_any_panel_reach_every_chat_panel_once(): void
     {
         $manager = new ChatManager;
+        $manager->allowMultiplePanels();
         $this->app->instance(ChatManager::class, $manager);
         // An extension's service provider (or Chat Pro listed before the chat plugin): no chat panel yet.
         $manager->hooks->register(ChatHook::COMPOSER_TOOLS, fn (): string => '<b data-early></b>');

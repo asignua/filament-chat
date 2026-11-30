@@ -12,6 +12,7 @@ use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 use LogicException;
 
 /**
@@ -66,6 +67,9 @@ final class ChatManager
     /** Whether the conversations table has the tenant columns (see Tenancy::columnsAvailable()); null — not yet. */
     public ?bool $tenantColumns = null;
 
+    /** Whether an add-on (Chat Pro) lifted the one-panel rule; per application, not static, so tests stay isolated. */
+    private bool $multiplePanels = false;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -87,9 +91,15 @@ final class ChatManager
      * before any chat panel existed (an extension's service provider). Null — the panel is not taken (the
      * one-panel rule).
      */
-    public function register(Panel $panel, FilamentChatPlugin $plugin): ?PanelChat // @phpstan-ignore return.unusedType (null: the one-panel rule)
+    public function register(Panel $panel, FilamentChatPlugin $plugin): ?PanelChat
     {
         $id = $panel->getId();
+
+        if (!$this->multiplePanels && $this->panels !== [] && !isset($this->panels[$id])) {
+            Log::warning('filament-chat: the chat is already on panel "'.array_key_first($this->panels).'"; registering it on "'.$id.'" is ignored (one panel without Chat Pro).');
+
+            return null;
+        }
 
         if (!isset($this->panels[$id])) {
             $this->panels[$id] = new PanelChat($id, $plugin, hooks: $plugin->getHooks());
@@ -112,6 +122,19 @@ final class ChatManager
         }
 
         return $state;
+    }
+
+    /**
+     * An add-on (Chat Pro) lifts the one-panel rule; call it before the panels are built.
+     */
+    public function allowMultiplePanels(bool $condition = true): void
+    {
+        $this->multiplePanels = $condition;
+    }
+
+    public function multiplePanelsAllowed(): bool
+    {
+        return $this->multiplePanels;
     }
 
     /**
