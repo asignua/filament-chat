@@ -100,6 +100,9 @@ abstract class TestCase extends Orchestra
 
         $mute = include __DIR__.'/../database/migrations/add_muted_at_to_filament_chat_participants.php.stub';
         $mute->up();
+
+        $panel = include __DIR__.'/../database/migrations/add_panel_to_filament_chat_conversations.php.stub';
+        $panel->up();
     }
 
     /**

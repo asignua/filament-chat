@@ -38,7 +38,7 @@ class FilamentChatServiceProvider extends PackageServiceProvider
     public const string PACKAGE = 'asignua/filament-chat';
 
     /** Migration stubs, in the order they run (the installer publishes the missing ones). */
-    public const array MIGRATIONS = ['create_filament_chat_tables', 'add_reply_to_filament_chat_messages', 'add_last_read_at_to_filament_chat_participants', 'create_filament_chat_presences_table', 'add_tenant_to_filament_chat_conversations', 'change_reference_id_to_string_on_filament_chat_messages', 'add_muted_at_to_filament_chat_participants'];
+    public const array MIGRATIONS = ['create_filament_chat_tables', 'add_reply_to_filament_chat_messages', 'add_last_read_at_to_filament_chat_participants', 'create_filament_chat_presences_table', 'add_tenant_to_filament_chat_conversations', 'change_reference_id_to_string_on_filament_chat_messages', 'add_muted_at_to_filament_chat_participants', 'add_panel_to_filament_chat_conversations'];
 
     public const string STYLESHEET = 'filament-chat';
 
@@ -91,6 +91,10 @@ class FilamentChatServiceProvider extends PackageServiceProvider
             }
 
             $manager = app(ChatManager::class);
+
+            if ($manager->panelScoped() && !ChatConfig::panelsAvailable()) {
+                Log::warning('filament-chat: conversations are scoped by panel but the conversations table has no panel_id column: run the add_panel_to_filament_chat_conversations migration (vendor:publish --tag=filament-chat-migrations, migrate). Until then conversations are NOT separated by panel.');
+            }
 
             // Realtime on in any chat panel is realtime on: the channels are one set for all of them.
             if (!$manager->inAnyPanel(fn (): bool => ChatConfig::realtime())) {

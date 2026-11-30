@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $direct_key
  * @property string|null $tenant_type
  * @property string|null $tenant_id
+ * @property string|null $panel_id
  * @property Carbon|null $last_message_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

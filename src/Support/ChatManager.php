@@ -68,6 +68,12 @@ final class ChatManager
     /** Whether the conversations table has the tenant columns (see Tenancy::columnsAvailable()); null — not yet. */
     public ?bool $tenantColumns = null;
 
+    /** Whether the conversations table has `panel_id` (see ChatConfig::panelsAvailable()); null — not yet. */
+    public ?bool $panelColumn = null;
+
+    /** Whether an add-on (Chat Pro) scoped conversations by panel (see PanelScope); per application, like the one below. */
+    private bool $panelScope = false;
+
     /** Whether an add-on (Chat Pro) lifted the one-panel rule; per application, not static, so tests stay isolated. */
     private bool $multiplePanels = false;
 
@@ -131,6 +137,20 @@ final class ChatManager
     public function allowMultiplePanels(bool $condition = true): void
     {
         $this->multiplePanels = $condition;
+    }
+
+    /**
+     * An add-on (Chat Pro's `panel` scope) keeps each panel's conversations to that panel ({@see PanelScope}). Needs
+     * the `add_panel_to_filament_chat_conversations` migration; without it nothing is narrowed.
+     */
+    public function scopeConversationsByPanel(bool $condition = true): void
+    {
+        $this->panelScope = $condition;
+    }
+
+    public function panelScoped(): bool
+    {
+        return $this->panelScope;
     }
 
     public function multiplePanelsAllowed(): bool
@@ -293,13 +313,21 @@ final class ChatManager
     /**
      * The panel a conversation opens in for that person: Filament's current panel when it is a chat panel they (no
      * recipient: the signed-in person) may chat in and access; else the first home panel the recipient may chat in
-     * and access; without a recipient or when none fits — the first home panel. Null — no chat panel is registered.
+     * and access; without a recipient or when none fits — the first home panel. Scoped by panel, a conversation that
+     * belongs to a chat panel opens there. Null — no chat panel is registered.
      */
     public function forConversation(Conversation $conversation, ?Model $recipient = null): ?PanelChat
     {
         // One chat panel: nothing to choose, so nothing to ask (no query, no canAccessPanel()) — a single-panel host sees no change.
         if (count($this->panels) <= 1) {
             return $this->homePanels()[0] ?? null;
+        }
+
+        // Read from the loaded attributes: without the migration (strict mode) there is no such attribute.
+        $own = $this->panelScope ? ($conversation->getAttributes()['panel_id'] ?? null) : null;
+
+        if ($own !== null && isset($this->panels[(string) $own])) {
+            return $this->panels[(string) $own];
         }
 
         $current = $this->panels[Filament::getCurrentPanel()?->getId() ?? ''] ?? null;

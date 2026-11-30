@@ -21,6 +21,7 @@ use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Mentions;
+use Asignua\FilamentChat\Support\PanelScope;
 use Asignua\FilamentChat\Support\Tenancy;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -318,7 +319,7 @@ class ChatService
      */
     private function ensureInTenant(Conversation $conversation): void
     {
-        if (!Tenancy::owns($conversation)) {
+        if (!Tenancy::owns($conversation) || !PanelScope::owns($conversation)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
     }

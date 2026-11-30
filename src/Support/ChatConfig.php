@@ -234,6 +234,23 @@ final class ChatConfig
         return $manager->muteColumn;
     }
 
+    /**
+     * Whether the conversations table has the `panel_id` column (1.12). Only conversations scoped by panel need it;
+     * without it nothing is narrowed by panel. Checked once per application instance.
+     */
+    public static function panelsAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->panelColumn === null) {
+            $model = self::conversationModel();
+            $manager->panelColumn = (new $model)->getConnection()->getSchemaBuilder()
+                ->hasColumn(self::table('conversations'), 'panel_id');
+        }
+
+        return $manager->panelColumn;
+    }
+
     // --- Presence ---------------------------------------------------------------
 
     public static function presence(): bool

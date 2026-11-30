@@ -13,6 +13,7 @@ use Asignua\FilamentChat\Models\Participant;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
+use Asignua\FilamentChat\Support\PanelScope;
 use Asignua\FilamentChat\Support\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -39,8 +40,8 @@ class ConversationRepository
     {
         $model = ChatConfig::conversationModel();
 
-        // Only the current tenant's conversations (nothing changes without tenancy).
-        return Tenancy::scope($model::query());
+        // Only the current tenant's (and, scoped by panel, the current panel's) conversations — nothing changes without.
+        return PanelScope::scope(Tenancy::scope($model::query()));
     }
 
     public function findByUlid(string $ulid): ?Conversation
@@ -63,9 +64,13 @@ class ConversationRepository
 
         $this->ensureCanCreate([$aId, $bId]);
 
-        // One direct conversation per pair AND tenant: the same two people have a separate one in each.
-        $key = (Tenancy::active() ? Tenancy::channelKey(Tenancy::reference()).'/' : '').Keys::pair($aId, $bId);
-        $existing = $this->query()->where('direct_key', $key)->first();
+        // One direct conversation per pair AND tenant: the same two people have a separate one in each. Scoped by
+        // panel, per panel too — but one started before (no panel in its key) is still theirs everywhere.
+        $tenant = Tenancy::active() ? Tenancy::channelKey(Tenancy::reference()).'/' : '';
+        $panel = PanelScope::keySegment();
+        $key = $tenant.($panel !== '' ? $panel.'/' : '').Keys::pair($aId, $bId);
+        $keys = array_values(array_unique([$key, $tenant.Keys::pair($aId, $bId)]));
+        $existing = $this->directQuery($keys)->first();
 
         if ($existing !== null) {
             return $existing;
@@ -85,7 +90,7 @@ class ConversationRepository
                 return $conversation;
             });
         } catch (UniqueConstraintViolationException) {
-            return $this->query()->where('direct_key', $key)->firstOrFail();
+            return $this->directQuery($keys)->firstOrFail();
         }
     }
 
@@ -394,6 +399,19 @@ class ConversationRepository
     }
 
     /**
+     * The direct conversation under any of these keys.
+     *
+     * @param non-empty-list<string> $keys
+     *
+     * @return Builder<Conversation>
+     */
+    private function directQuery(array $keys): Builder
+    {
+        // One key (no panel scope): the very query of 1.11.
+        return count($keys) === 1 ? $this->query()->where('direct_key', $keys[0]) : $this->query()->whereIn('direct_key', $keys);
+    }
+
+    /**
      * With tenancy a conversation is only created inside a tenant, between people who belong to it.
      *
      * @param list<int|string> $userIds
@@ -415,6 +433,7 @@ class ConversationRepository
 
         $conversation = new $model;
         Tenancy::stamp($conversation);
+        PanelScope::stamp($conversation);
 
         return $conversation;
     }
@@ -440,9 +459,10 @@ class ConversationRepository
                 ->whereNull('p.last_read_message_id')
                 ->orWhereColumn('m.id', '>', 'p.last_read_message_id'));
 
-        if (Tenancy::active() || Tenancy::closed()) {
+        if (Tenancy::active() || Tenancy::closed() || PanelScope::active()) {
             $query->join(ChatConfig::table('conversations').' as c', 'c.id', '=', 'm.conversation_id');
             Tenancy::scopeTable($query, 'c');
+            PanelScope::scopeTable($query, 'c');
         }
 
         return $query;
