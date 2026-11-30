@@ -90,34 +90,37 @@ class FilamentChatServiceProvider extends PackageServiceProvider
                 Log::warning('filament-chat: tenancy is on but the conversations table has no tenant columns: run the add_tenant_to_filament_chat_conversations migration (vendor:publish --tag=filament-chat-migrations, migrate). Until then conversations are NOT separated by tenant.');
             }
 
-            if (!ChatConfig::realtime()) {
+            $manager = app(ChatManager::class);
+
+            // Realtime on in any chat panel is realtime on: the channels are one set for all of them.
+            if (!$manager->inAnyPanel(fn (): bool => ChatConfig::realtime())) {
                 return;
             }
 
-            // The panel's guard, not the default one: a panel on `->authGuard('admin')` has nobody on `web`.
-            $guard = app(ChatManager::class)->panel()?->getAuthGuard();
+            // The panels' guards, not the default one: a panel on `->authGuard('admin')` has nobody on `web`.
+            $guards = $manager->guards();
+            $options = $guards !== [] ? ['guards' => $guards] : [];
 
             // A person listens only to their own channel, and only while they may chat at all
-            // (an archived or deactivated account loses it with the next auth request).
+            // (an archived or deactivated account loses it with the next auth request) — in any chat panel.
             Broadcast::channel(
                 ChatUpdated::CHANNEL.'{key}',
-                fn (Model $user, string $key): bool => ChatUsers::broadcastKey($user) === $key
-                    && Tenancy::unscoped(fn (): bool => ChatUsers::query()->whereKey($user->getKey())->exists()),
-                $guard !== null ? ['guards' => [$guard]] : [],
+                fn (Model $user, string $key): bool => ChatUsers::broadcastKey($user) === $key && $manager->mayChat($user),
+                $options,
             );
 
             // The same person's channel inside a tenant: a person in two tenants hears only the one they are in.
             Broadcast::channel(
                 Tenancy::CHANNEL.'{tenant}.user.{key}',
                 fn (Model $user, string $tenant, string $key): bool => ChatUsers::broadcastKey($user) === $key
-                    && Tenancy::unscoped(fn (): bool => ChatUsers::query()->whereKey($user->getKey())->exists())
-                    && Tenancy::mayListen($user, $tenant),
-                $guard !== null ? ['guards' => [$guard]] : [],
+                    && $manager->mayChat($user)
+                    && $manager->inAnyPanel(fn (): bool => Tenancy::mayListen($user, $tenant)),
+                $options,
             );
 
             // Private channels need /broadcasting/auth; many panels never set broadcasting up.
             if (ChatConfig::registerAuthRoute() && !Route::has('broadcasting.auth')) {
-                Broadcast::routes(['middleware' => ['web', $guard !== null ? 'auth:'.$guard : 'auth']]);
+                Broadcast::routes(['middleware' => ['web', $guards !== [] ? 'auth:'.implode(',', $guards) : 'auth']]);
             }
         });
     }

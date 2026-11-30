@@ -11,6 +11,7 @@ use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Tests\TestCase;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class OnePanelRuleTest extends TestCase
@@ -41,5 +42,21 @@ class OnePanelRuleTest extends TestCase
 
         $this->assertSame(['admin', 'second'], array_keys(app(ChatManager::class)->panels()));
         $this->assertSame('fuchsia', app(ChatManager::class)->for('second')?->setting('ui.color'));
+    }
+
+    public function test_a_conversation_on_a_single_panel_host_asks_nothing(): void
+    {
+        $a = $this->user(['name' => 'Ann']);
+        $b = $this->user(['name' => 'Bob']);
+        $c = $this->direct($a, $b);
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $chat = app(ChatManager::class)->forConversation($c, $a);
+        $this->assertSame([], DB::getQueryLog(), 'no query: nothing to choose from');
+        $this->assertSame('admin', $chat?->panelId);
+
+        $this->assertSame('admin', app(ChatManager::class)->forConversation($c)?->panelId);
+        $this->assertSame([], DB::getQueryLog());
     }
 }

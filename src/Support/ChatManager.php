@@ -207,6 +207,26 @@ final class ChatManager
     }
 
     /**
+     * Whether the check holds as any chat panel (run with it current); without a chat panel — as it stands.
+     *
+     * @param Closure(): bool $check
+     */
+    public function inAnyPanel(Closure $check): bool
+    {
+        if ($this->panels === []) {
+            return $check();
+        }
+
+        foreach (array_keys($this->panels) as $id) {
+            if ($this->withPanel($id, $check)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the person is among the people of that chat panel (its `->users()` query, any tenant); null — of any
      * chat panel (without one: the global config).
      */
@@ -229,6 +249,26 @@ final class ChatManager
         }
 
         return false;
+    }
+
+    /**
+     * The unique auth guards of the chat panels, in registration order.
+     *
+     * @return list<string>
+     */
+    public function guards(): array
+    {
+        $guards = [];
+
+        foreach ($this->panels as $chat) {
+            $guard = $chat->panel()?->getAuthGuard();
+
+            if ($guard !== null) {
+                $guards[] = $guard;
+            }
+        }
+
+        return array_values(array_unique($guards));
     }
 
     /**
@@ -257,6 +297,11 @@ final class ChatManager
      */
     public function forConversation(Conversation $conversation, ?Model $recipient = null): ?PanelChat
     {
+        // One chat panel: nothing to choose, so nothing to ask (no query, no canAccessPanel()) — a single-panel host sees no change.
+        if (count($this->panels) <= 1) {
+            return $this->homePanels()[0] ?? null;
+        }
+
         $current = $this->panels[Filament::getCurrentPanel()?->getId() ?? ''] ?? null;
         $person = $recipient ?? ($current !== null ? ChatUsers::current() : null);
 
