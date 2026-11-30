@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Tests\Feature;
 
+use Asignua\FilamentChat\Enums\ChatHook;
 use Asignua\FilamentChat\FilamentChatPlugin;
+use Asignua\FilamentChat\Livewire\ChatWindow;
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
@@ -76,6 +78,28 @@ class PanelSettingsTest extends TestCase
         $this->assertSame('chat', ChatConfig::slug('volunteer'), 'replaced, not merged');
         $this->assertSame($hooks, $this->renderHookCount($panel));
         $this->assertSame($pages, $panel->getPages());
+    }
+
+    public function test_hooks_registered_before_any_panel_reach_every_chat_panel_once(): void
+    {
+        $manager = new ChatManager;
+        $this->app->instance(ChatManager::class, $manager);
+        // An extension's service provider (or Chat Pro listed before the chat plugin): no chat panel yet.
+        $manager->hooks->register(ChatHook::COMPOSER_TOOLS, fn (): string => '<b data-early></b>');
+
+        $shared = FilamentChatPlugin::make()->renderHook(ChatHook::COMPOSER_TOOLS, fn (): string => '<b data-own></b>');
+        $shared->register(Panel::make()->id('first')->path('first'));
+        $shared->register(Panel::make()->id('second')->path('second'));
+        FilamentChatPlugin::make()->register(Panel::make()->id('third')->path('third'));
+
+        foreach (['first', 'second', 'third'] as $id) {
+            $html = $manager->for($id)?->hooks->render(ChatHook::COMPOSER_TOOLS, new ChatWindow)->toHtml() ?? '';
+            $this->assertSame(1, substr_count($html, 'data-early'), $id);
+        }
+
+        $first = $manager->for('first')?->hooks->render(ChatHook::COMPOSER_TOOLS, new ChatWindow)->toHtml() ?? '';
+        $this->assertSame(1, substr_count($first, 'data-own'));
+        $this->assertLessThan(strpos($first, 'data-early'), strpos($first, 'data-own'), 'the plugin\'s own first, as registered');
     }
 
     private function renderHookCount(Panel $panel): int

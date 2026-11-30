@@ -14,7 +14,9 @@ use Illuminate\Support\HtmlString;
 /**
  * Markup extensions add to the chat window's named places (see ChatHook). One per
  * chat panel (its PanelChat in ChatManager), so it works wherever the window is
- * mounted — an extension registers through `app(ChatManager::class)->state()->hooks`.
+ * mounted and survives the plugin instance — an extension may register from its
+ * own service provider: what is registered before any chat panel exists is taken
+ * over by every chat panel registered later.
  */
 final class ChatHooks
 {
@@ -27,6 +29,20 @@ final class ChatHooks
     public function register(ChatHook $hook, Closure $render): void
     {
         $this->hooks[$hook->value][] = $render;
+    }
+
+    /**
+     * Take over what another set has registered, after this set's own; a closure already here is not added twice.
+     */
+    public function merge(self $other): void
+    {
+        foreach ($other->hooks as $place => $renders) {
+            foreach ($renders as $render) {
+                if (!in_array($render, $this->hooks[$place] ?? [], true)) {
+                    $this->hooks[$place][] = $render;
+                }
+            }
+        }
     }
 
     public function has(ChatHook $hook): bool

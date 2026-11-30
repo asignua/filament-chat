@@ -82,13 +82,21 @@ final class ChatManager
 
     /**
      * Take over what the plugin registered on the panel. The same panel again (a host or a test re-registering
-     * it) replaces its settings, closures and record types; its window hooks are kept. Null — the panel is not
-     * taken (the one-panel rule).
+     * it) replaces its settings, closures and record types only: its window hooks are kept, and the new plugin
+     * instance's renderHook() calls are not adopted. A panel's first registration takes over the hooks registered
+     * before any chat panel existed (an extension's service provider). Null — the panel is not taken (the
+     * one-panel rule).
      */
     public function register(Panel $panel, FilamentChatPlugin $plugin): ?PanelChat // @phpstan-ignore return.unusedType (null: the one-panel rule)
     {
         $id = $panel->getId();
-        $state = $this->panels[$id] ??= new PanelChat($id, $plugin, hooks: $plugin->getHooks());
+
+        if (!isset($this->panels[$id])) {
+            $this->panels[$id] = new PanelChat($id, $plugin, hooks: $plugin->getHooks());
+            $this->panels[$id]->hooks->merge($this->detached->hooks);
+        }
+
+        $state = $this->panels[$id];
 
         $state->plugin = $plugin;
         $state->settings = $plugin->getSettings();
