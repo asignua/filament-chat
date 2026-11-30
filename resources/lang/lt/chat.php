@@ -6,6 +6,7 @@ return [
     'chat' => 'Pokalbiai',
     'type_direct' => 'Asmeninė žinutė',
     'type_group' => 'Grupė',
+    'type_record' => 'Įrašas',
     'members' => 'Nariai',
     'group_title' => 'Grupės pavadinimas',
     'new_direct' => 'Nauja žinutė',

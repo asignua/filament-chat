@@ -6,6 +6,7 @@ return [
     'chat' => 'Csevegés',
     'type_direct' => 'Közvetlen üzenet',
     'type_group' => 'Csoport',
+    'type_record' => 'Rekord',
     'members' => 'Tagok',
     'group_title' => 'Csoport neve',
     'new_direct' => 'Új üzenet',

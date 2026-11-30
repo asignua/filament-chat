@@ -6,6 +6,7 @@ return [
     'chat' => 'Txata',
     'type_direct' => 'Mezu zuzena',
     'type_group' => 'Taldea',
+    'type_record' => 'Erregistroa',
     'members' => 'Kideak',
     'group_title' => 'Taldearen izena',
     'new_direct' => 'Mezu berria',

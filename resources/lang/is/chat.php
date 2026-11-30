@@ -6,6 +6,7 @@ return [
     'chat' => 'Spjall',
     'type_direct' => 'Bein skilaboð',
     'type_group' => 'Hópur',
+    'type_record' => 'Færsla',
     'members' => 'Meðlimir',
     'group_title' => 'Heiti hóps',
     'new_direct' => 'Ný skilaboð',

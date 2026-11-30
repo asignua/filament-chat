@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Shaxsiy xabar',
     'type_group' => 'Guruh',
+    'type_record' => 'Yozuv',
     'members' => 'A\'zolar',
     'group_title' => 'Guruh nomi',
     'new_direct' => 'Yangi xabar',

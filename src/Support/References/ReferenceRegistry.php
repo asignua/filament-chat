@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * The record types messages can point at, registered by the plugin
@@ -84,6 +85,24 @@ final class ReferenceRegistry
 
         foreach ($this->all() as $type) {
             if ($type->matches($record) && ($found === null || is_subclass_of($type->getModel(), $found->getModel()))) {
+                $found = $type;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The type of a stored morph class (a record conversation's `subject_type`): the morph map's model or the class
+     * itself; the most specific type wins, as in forRecord().
+     */
+    public function forMorphClass(string $morphClass): ?ReferenceType
+    {
+        $class = Relation::getMorphedModel($morphClass) ?? $morphClass;
+        $found = null;
+
+        foreach ($this->all() as $type) {
+            if (is_a($class, $type->getModel(), true) && ($found === null || is_subclass_of($type->getModel(), $found->getModel()))) {
                 $found = $type;
             }
         }

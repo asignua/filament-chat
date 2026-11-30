@@ -6,6 +6,7 @@ return [
     'chat' => 'Çat',
     'type_direct' => 'Birbaşa mesaj',
     'type_group' => 'Qrup',
+    'type_record' => 'Qeyd',
     'members' => 'Üzvlər',
     'group_title' => 'Qrupun adı',
     'new_direct' => 'Yeni mesaj',

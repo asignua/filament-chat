@@ -450,7 +450,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         $this->presenceKeys = array_values(array_unique(array_map(fn (Model $person) => $person->getKey(), $people)));
         $this->presenceSignature = Presence::signature($statuses);
 
-        $online = $current !== null && $current->isGroup()
+        $online = $current !== null && $current->isMultiParty()
             ? count(array_filter(array_keys($members), fn ($key): bool => isset($statuses[$key]) && $statuses[$key]->online))
             : 0;
 
@@ -1041,7 +1041,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             'canMute' => $current !== null && Gate::allows(ConversationPolicy::MUTE, $current),
             'muted' => $user !== null ? array_fill_keys(app(ConversationRepository::class)->mutedConversationIds($user), true) : [],
             'canAttach' => !$references->isEmpty(),
-            'members' => $current !== null && $current->isGroup()
+            'members' => $current !== null && $current->isMultiParty()
                 ? app(ConversationRepository::class)->activeMembers($current)
                 : collect(),
             'pendingReference' => $references->present($this->referenceType, $this->referenceId),

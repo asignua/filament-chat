@@ -6,6 +6,7 @@ return [
     'chat' => 'Συνομιλία',
     'type_direct' => 'Άμεσο μήνυμα',
     'type_group' => 'Ομάδα',
+    'type_record' => 'Εγγραφή',
     'members' => 'Μέλη',
     'group_title' => 'Όνομα ομάδας',
     'new_direct' => 'Νέο μήνυμα',

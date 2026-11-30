@@ -6,6 +6,7 @@ return [
     'chat' => 'Tērzētava',
     'type_direct' => 'Privāta ziņa',
     'type_group' => 'Grupa',
+    'type_record' => 'Ieraksts',
     'members' => 'Dalībnieki',
     'group_title' => 'Grupas nosaukums',
     'new_direct' => 'Jauna ziņa',

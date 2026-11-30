@@ -6,6 +6,7 @@ return [
     'chat' => 'Чат',
     'type_direct' => 'Жеке билдирүү',
     'type_group' => 'Топ',
+    'type_record' => 'Жазуу',
     'members' => 'Мүчөлөр',
     'group_title' => 'Топтун аталышы',
     'new_direct' => 'Жаңы билдирүү',

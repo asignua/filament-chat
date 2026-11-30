@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Direkte besked',
     'type_group' => 'Gruppe',
+    'type_record' => 'Post',
     'members' => 'Medlemmer',
     'group_title' => 'Gruppenavn',
     'new_direct' => 'Ny besked',

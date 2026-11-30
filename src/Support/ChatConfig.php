@@ -251,6 +251,23 @@ final class ChatConfig
         return $manager->panelColumn;
     }
 
+    /**
+     * Whether the conversations table has the subject columns (1.12). Only record conversations need them; without
+     * them none can be created. Checked once per application instance.
+     */
+    public static function subjectsAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->subjectColumns === null) {
+            $model = self::conversationModel();
+            $manager->subjectColumns = (new $model)->getConnection()->getSchemaBuilder()
+                ->hasColumns(self::table('conversations'), ['subject_type', 'subject_id', 'subject_key']);
+        }
+
+        return $manager->subjectColumns;
+    }
+
     // --- Presence ---------------------------------------------------------------
 
     public static function presence(): bool

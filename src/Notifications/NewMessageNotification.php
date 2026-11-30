@@ -59,8 +59,8 @@ class NewMessageNotification extends Notification
     {
         $who = e($message->author !== null ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user'));
 
-        return $conversation->isGroup()
-            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e((string) $conversation->title)])
+        return $conversation->isMultiParty()
+            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e($conversation->isRecord() ? $conversation->subjectTitle() : (string) $conversation->title)])
             : __('filament-chat::chat.notification_title', ['who' => $who]);
     }
 

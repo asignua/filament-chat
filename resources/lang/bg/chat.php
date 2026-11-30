@@ -6,6 +6,7 @@ return [
     'chat' => 'Чат',
     'type_direct' => 'Лично съобщение',
     'type_group' => 'Група',
+    'type_record' => 'Запис',
     'members' => 'Участници',
     'group_title' => 'Име на групата',
     'new_direct' => 'Ново съобщение',

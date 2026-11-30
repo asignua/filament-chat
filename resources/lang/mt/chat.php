@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Messaġġ dirett',
     'type_group' => 'Grupp',
+    'type_record' => 'Rekord',
     'members' => 'Membri',
     'group_title' => 'Isem il-grupp',
     'new_direct' => 'Messaġġ ġdid',

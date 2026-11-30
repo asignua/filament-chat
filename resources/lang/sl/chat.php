@@ -6,6 +6,7 @@ return [
     'chat' => 'Klepet',
     'type_direct' => 'Neposredno sporočilo',
     'type_group' => 'Skupina',
+    'type_record' => 'Zapis',
     'members' => 'Člani',
     'group_title' => 'Ime skupine',
     'new_direct' => 'Novo sporočilo',

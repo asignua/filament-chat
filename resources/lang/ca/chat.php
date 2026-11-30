@@ -6,6 +6,7 @@ return [
     'chat' => 'Xat',
     'type_direct' => 'Missatge directe',
     'type_group' => 'Grup',
+    'type_record' => 'Registre',
     'members' => 'Membres',
     'group_title' => 'Nom del grup',
     'new_direct' => 'Missatge nou',

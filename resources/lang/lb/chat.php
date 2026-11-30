@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Direkt Noriicht',
     'type_group' => 'Grupp',
+    'type_record' => 'Datesaz',
     'members' => 'Memberen',
     'group_title' => 'Numm vun der Grupp',
     'new_direct' => 'Nei Noriicht',

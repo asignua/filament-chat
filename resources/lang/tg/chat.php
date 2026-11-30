@@ -6,6 +6,7 @@ return [
     'chat' => 'Чат',
     'type_direct' => 'Паёми шахсӣ',
     'type_group' => 'Гурӯҳ',
+    'type_record' => 'Сабт',
     'members' => 'Иштирокчиён',
     'group_title' => 'Номи гурӯҳ',
     'new_direct' => 'Паёми нав',

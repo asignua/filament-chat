@@ -6,6 +6,7 @@ return [
     'chat' => 'گفتگو',
     'type_direct' => 'پیام خصوصی',
     'type_group' => 'گروه',
+    'type_record' => 'رکورد',
     'members' => 'اعضا',
     'group_title' => 'نام گروه',
     'new_direct' => 'پیام جدید',

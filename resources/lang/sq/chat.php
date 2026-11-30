@@ -6,6 +6,7 @@ return [
     'chat' => 'Biseda',
     'type_direct' => 'Mesazh i drejtpërdrejtë',
     'type_group' => 'Grup',
+    'type_record' => 'Regjistrim',
     'members' => 'Anëtarët',
     'group_title' => 'Emri i grupit',
     'new_direct' => 'Mesazh i ri',

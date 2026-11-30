@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Direktna poruka',
     'type_group' => 'Grupa',
+    'type_record' => 'Zapis',
     'members' => 'Članovi',
     'group_title' => 'Naziv grupe',
     'new_direct' => 'Nova poruka',

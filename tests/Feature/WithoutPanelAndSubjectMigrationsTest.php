@@ -13,6 +13,7 @@ use Asignua\FilamentChat\Support\PanelScope;
 use Asignua\FilamentChat\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 
 /**
  * A single-panel 1.11 host that updated the package and ran none of the 1.12 migrations, with Eloquent in strict mode:
@@ -57,5 +58,12 @@ class WithoutPanelAndSubjectMigrationsTest extends TestCase
         $this->assertSame(1, app(ConversationRepository::class)->unreadTotalFor($b));
         $this->assertStringStartsWith('http://localhost/admin/chat?c=', Chat::urlFor($c, $b));
         $this->assertTrue(Gate::forUser($b)->allows('send', $c));
+    }
+
+    public function test_record_conversations_are_refused_without_the_subject_columns(): void
+    {
+        $this->assertFalse(ChatConfig::subjectsAvailable());
+        $this->expectException(InvalidArgumentException::class);
+        app(ConversationRepository::class)->createForSubject($this->note(), $this->user());
     }
 }

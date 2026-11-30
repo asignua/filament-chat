@@ -6,6 +6,7 @@ return [
     'chat' => 'Vestlus',
     'type_direct' => 'Otsesõnum',
     'type_group' => 'Grupp',
+    'type_record' => 'Kirje',
     'members' => 'Liikmed',
     'group_title' => 'Grupi nimi',
     'new_direct' => 'Uus sõnum',

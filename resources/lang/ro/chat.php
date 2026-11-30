@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Mesaj direct',
     'type_group' => 'Grup',
+    'type_record' => 'Înregistrare',
     'members' => 'Membri',
     'group_title' => 'Numele grupului',
     'new_direct' => 'Mesaj nou',

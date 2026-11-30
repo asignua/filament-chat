@@ -22,7 +22,7 @@ class ConversationPolicy
     /** Ability: write into the conversation. */
     public const string SEND = 'send';
 
-    /** Ability: leave a group. */
+    /** Ability: leave a group or a record conversation. */
     public const string LEAVE = 'leave';
 
     /** Ability: mute / unmute the conversation for oneself. */
@@ -59,7 +59,7 @@ class ConversationPolicy
 
     public function leave(Model $user, Conversation $conversation): bool
     {
-        return $conversation->isGroup() && $this->send($user, $conversation);
+        return $conversation->isMultiParty() && $this->send($user, $conversation);
     }
 
     public function mute(Model $user, Conversation $conversation): bool

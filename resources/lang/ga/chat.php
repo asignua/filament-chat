@@ -6,6 +6,7 @@ return [
     'chat' => 'Comhrá',
     'type_direct' => 'Teachtaireacht dhíreach',
     'type_group' => 'Grúpa',
+    'type_record' => 'Taifead',
     'members' => 'Baill',
     'group_title' => 'Ainm an ghrúpa',
     'new_direct' => 'Teachtaireacht nua',

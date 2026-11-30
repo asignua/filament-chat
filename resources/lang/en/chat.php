@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Direct message',
     'type_group' => 'Group',
+    'type_record' => 'Record',
     'members' => 'Members',
     'group_title' => 'Group name',
     'new_direct' => 'New message',

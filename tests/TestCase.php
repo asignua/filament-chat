@@ -103,6 +103,9 @@ abstract class TestCase extends Orchestra
 
         $panel = include __DIR__.'/../database/migrations/add_panel_to_filament_chat_conversations.php.stub';
         $panel->up();
+
+        $subject = include __DIR__.'/../database/migrations/add_subject_to_filament_chat_conversations.php.stub';
+        $subject->up();
     }
 
     /**
@@ -124,6 +127,11 @@ abstract class TestCase extends Orchestra
             new GroupData($title, array_map(fn (User $user): int|string => $user->getKey(), $members)),
             $creator,
         );
+    }
+
+    protected function note(string $title = 'Quarterly report', ?User $owner = null): Note
+    {
+        return Note::query()->create(['title' => $title, 'owner_id' => $owner?->getKey()]);
     }
 
     protected function send(Conversation $conversation, User $author, string $body, ?Note $note = null): Message

@@ -71,6 +71,9 @@ final class ChatManager
     /** Whether the conversations table has `panel_id` (see ChatConfig::panelsAvailable()); null — not yet. */
     public ?bool $panelColumn = null;
 
+    /** Whether the conversations table has the subject columns (see ChatConfig::subjectsAvailable()); null — not yet. */
+    public ?bool $subjectColumns = null;
+
     /** Whether an add-on (Chat Pro) scoped conversations by panel (see PanelScope); per application, like the one below. */
     private bool $panelScope = false;
 

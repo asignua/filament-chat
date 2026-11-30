@@ -118,7 +118,8 @@
                             </span>
                         @else
                             <span class="fchat-group-avatar fi-color-{{ $color }} flex size-8 shrink-0 items-center justify-center rounded-full">
-                                <x-filament::icon icon="heroicon-m-user-group" class="size-4" />
+                                {{-- A record conversation shows its record type's icon. --}}
+                                <x-filament::icon :icon="$item->isRecord() ? ($item->subjectType()?->getIcon() ?? 'heroicon-m-link') : 'heroicon-m-user-group'" class="size-4" />
                             </span>
                         @endif
                         <span class="min-w-0 flex-1">
@@ -138,7 +139,7 @@
                             <span class="flex items-center justify-between gap-2">
                                 <span dir="auto" class="truncate text-xs text-gray-500 dark:text-gray-400">
                                     @if ($last)
-                                        @if ($item->isGroup() && $last->author)
+                                        @if ($item->isMultiParty() && $last->author)
                                             {{ $last->author->is($me) ? __('filament-chat::chat.you') : ChatUsers::name($last->author) }}:
                                         @endif
                                         {{ $lastGone ? __('filament-chat::chat.message_deleted') : $last->preview(80) }}
@@ -210,9 +211,15 @@
                     :label="__('filament-chat::chat.back')"
                     @class(['md:hidden' => !$compact])
                 />
+                @if ($current->isRecord())
+                    @php $subjectType = $current->subjectType(); @endphp
+                    <span data-fchat-record-icon class="fchat-group-avatar fi-color-{{ $color }} flex size-8 shrink-0 items-center justify-center rounded-full">
+                        <x-filament::icon :icon="$subjectType?->getIcon() ?? 'heroicon-m-link'" class="size-4" />
+                    </span>
+                @endif
                 <div class="min-w-0 flex-1">
                     <div class="truncate font-semibold">{{ $current->titleFor($me) }}</div>
-                    @if (!$current->isGroup())
+                    @if ($current->isDirect())
                         @php
                             $peer = $current->counterpartFor($me);
                             $peerStatus = $peer !== null ? ($presence[$peer->getKey()] ?? null) : null;
@@ -226,7 +233,7 @@
                             </div>
                         @endif
                     @endif
-                    @if ($current->isGroup())
+                    @if ($current->isMultiParty())
                         <div class="flex items-center gap-1.5">
                             @if ($avatarsOn)
                                 <span class="flex shrink-0 -space-x-1.5">
@@ -238,6 +245,10 @@
                                 </span>
                             @endif
                             <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                {{-- A record conversation: its record type first ("Note · Ann, Bob"). --}}
+                                @if ($current->isRecord())
+                                    <span data-fchat-record-type>{{ $subjectType?->getLabel() ?? __('filament-chat::chat.type_record') }} ·</span>
+                                @endif
                                 {{ $members->map(fn ($u) => ChatUsers::name($u))->join(', ') }}
                                 @if ($presenceOn && $onlineCount > 0)
                                     <span data-fchat-online-count>· {{ __('filament-chat::chat.online_count', ['count' => $onlineCount]) }}</span>
@@ -294,10 +305,10 @@
                     @php
                         $messageDay = ChatTime::date($message->created_at);
                         $mine = $me !== null && Keys::same($message->user_id, $me->getKey());
-                        $showAuthor = !$mine && $current->isGroup() && (!Keys::same($prevAuthor, $message->user_id) || $day !== $messageDay);
+                        $showAuthor = !$mine && $current->isMultiParty() && (!Keys::same($prevAuthor, $message->user_id) || $day !== $messageDay);
                         $next = $messages[$loop->index + 1] ?? null;
                         $lastInSeries = $next === null || !Keys::same($next->user_id, $message->user_id) || ChatTime::date($next->created_at) !== $messageDay;
-                        $withAvatar = $avatarsOn && $current->isGroup() && !$mine;
+                        $withAvatar = $avatarsOn && $current->isMultiParty() && !$mine;
                         $gone = isset($tombstones[$message->id]);
                         $reference = $gone ? null : ($messageReferences[$message->id] ?? null);
                     @endphp
@@ -396,7 +407,7 @@
                                     @if ($mine && $readStatus && !$gone)
                                         @php $read = $readStatus->isRead($message->id); @endphp
                                         <span
-                                            title="{{ $readStatus->hint($message->id, $current->isGroup()) }}"
+                                            title="{{ $readStatus->hint($message->id, $current->isMultiParty()) }}"
                                             @class(['tracking-tighter', 'font-semibold text-white' => $read])
                                         >{{ $read ? '✓✓' : '✓' }}</span>
                                     @endif

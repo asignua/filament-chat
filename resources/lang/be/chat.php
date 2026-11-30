@@ -6,6 +6,7 @@ return [
     'chat' => 'Чат',
     'type_direct' => 'Асабістае паведамленне',
     'type_group' => 'Група',
+    'type_record' => 'Запіс',
     'members' => 'Удзельнікі',
     'group_title' => 'Назва групы',
     'new_direct' => 'Новае паведамленне',

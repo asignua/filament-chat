@@ -6,6 +6,7 @@ return [
     'chat' => 'ჩატი',
     'type_direct' => 'პირადი შეტყობინება',
     'type_group' => 'ჯგუფი',
+    'type_record' => 'ჩანაწერი',
     'members' => 'წევრები',
     'group_title' => 'ჯგუფის სახელი',
     'new_direct' => 'ახალი შეტყობინება',

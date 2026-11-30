@@ -6,6 +6,7 @@ return [
     'chat' => 'Çat',
     'type_direct' => 'Göni habar',
     'type_group' => 'Topar',
+    'type_record' => 'Ýazgy',
     'members' => 'Agzalar',
     'group_title' => 'Toparyň ady',
     'new_direct' => 'Täze habar',

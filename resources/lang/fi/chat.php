@@ -6,6 +6,7 @@ return [
     'chat' => 'Chat',
     'type_direct' => 'Yksityisviesti',
     'type_group' => 'Ryhmä',
+    'type_record' => 'Tietue',
     'members' => 'Jäsenet',
     'group_title' => 'Ryhmän nimi',
     'new_direct' => 'Uusi viesti',

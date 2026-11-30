@@ -6,6 +6,7 @@ return [
     'chat' => 'Sohbet',
     'type_direct' => 'Özel mesaj',
     'type_group' => 'Grup',
+    'type_record' => 'Kayıt',
     'members' => 'Üyeler',
     'group_title' => 'Grup adı',
     'new_direct' => 'Yeni mesaj',

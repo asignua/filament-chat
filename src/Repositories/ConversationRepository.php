@@ -84,13 +84,102 @@ class ConversationRepository
                 $conversation->created_by_user_id = $aId;
                 $conversation->save();
 
-                $this->addParticipant($conversation, $aId);
-                $this->addParticipant($conversation, $bId);
+                $this->join($conversation, $aId);
+                $this->join($conversation, $bId);
 
                 return $conversation;
             });
         } catch (UniqueConstraintViolationException) {
             return $this->directQuery($keys)->firstOrFail();
+        }
+    }
+
+    /**
+     * The key that keeps one conversation per record: "{tenant}/{panel}/{morph class}:{key}" — the tenant's channel
+     * segment and the panel only when the conversation is scoped by them, else empty.
+     */
+    public function subjectKey(Model $record): string
+    {
+        $key = Keys::forModel($record, $record->getKey());
+
+        if ($key === null) {
+            throw new InvalidArgumentException('A record conversation needs a stored record.');
+        }
+
+        $tenant = Tenancy::active() ? (string) Tenancy::channelKey(Tenancy::reference()) : '';
+
+        return $tenant.'/'.PanelScope::keySegment().'/'.$record->getMorphClass().':'.$key;
+    }
+
+    /**
+     * The conversation about this record (in the current tenant / panel); null — none yet, or no subject columns.
+     */
+    public function findBySubject(Model $record): ?Conversation
+    {
+        if (!ChatConfig::subjectsAvailable()) {
+            return null;
+        }
+
+        return $this->query()->where('subject_key', $this->subjectKey($record))->first();
+    }
+
+    /**
+     * An unsaved record conversation — what is shown before its first message.
+     */
+    public function draftForSubject(Model $record): Conversation
+    {
+        $conversation = $this->newConversation();
+        $conversation->type = ConversationType::Record;
+        $conversation->subject_type = $record->getMorphClass();
+        $conversation->subject_id = (string) Keys::forModel($record, $record->getKey());
+        $conversation->subject_key = $this->subjectKey($record);
+
+        return $conversation;
+    }
+
+    /**
+     * One conversation per record; the creator joins it. A parallel creation trips over the unique `subject_key` —
+     * then the one that made it first is returned (and joined).
+     */
+    public function createForSubject(Model $record, Model $creator): Conversation
+    {
+        if (!ChatConfig::subjectsAvailable()) {
+            throw new InvalidArgumentException('Record conversations need the add_subject_to_filament_chat_conversations migration.');
+        }
+
+        if (Tenancy::closed()) {
+            throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
+        }
+
+        $creatorId = ChatUsers::key($creator->getKey());
+
+        if ($creatorId === null) {
+            throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
+        }
+
+        $existing = $this->findBySubject($record);
+
+        if ($existing !== null) {
+            $this->join($existing, $creatorId);
+
+            return $existing;
+        }
+
+        try {
+            return DB::transaction(function () use ($record, $creatorId): Conversation {
+                $conversation = $this->draftForSubject($record);
+                $conversation->created_by_user_id = $creatorId;
+                $conversation->save();
+
+                $this->join($conversation, $creatorId);
+
+                return $conversation;
+            });
+        } catch (UniqueConstraintViolationException) {
+            $conversation = $this->findBySubject($record) ?? throw new InvalidArgumentException('The record conversation could not be stored.');
+            $this->join($conversation, $creatorId);
+
+            return $conversation;
         }
     }
 
@@ -115,7 +204,7 @@ class ConversationRepository
             $conversation->save();
 
             foreach ($members as $userId) {
-                $this->addParticipant($conversation, $userId);
+                $this->join($conversation, $userId);
             }
 
             $this->membersChanged($conversation, [], $this->memberNames($conversation));
@@ -155,7 +244,7 @@ class ConversationRepository
             }
 
             foreach ($members as $userId) {
-                $this->addParticipant($conversation, $userId);
+                $this->join($conversation, $userId);
             }
 
             $this->membersChanged($conversation, $before, $this->memberNames($conversation));
@@ -165,11 +254,11 @@ class ConversationRepository
     }
 
     /**
-     * Leave a group. A direct conversation cannot be left — just not opened.
+     * Leave a group or a record conversation. A direct conversation cannot be left — just not opened.
      */
     public function leave(Conversation $conversation, Model $user): void
     {
-        if (!$conversation->isGroup()) {
+        if (!$conversation->isMultiParty()) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_group'));
         }
 
@@ -180,12 +269,15 @@ class ConversationRepository
         }
 
         DB::transaction(function () use ($conversation, $participant): void {
-            $before = $this->memberNames($conversation);
+            $before = $conversation->isGroup() ? $this->memberNames($conversation) : [];
 
             $participant->left_at = now();
             $participant->save();
 
-            $this->membersChanged($conversation, $before, $this->memberNames($conversation));
+            // GroupMembersChanged is about groups: people join a record conversation by writing, unannounced.
+            if ($conversation->isGroup()) {
+                $this->membersChanged($conversation, $before, $this->memberNames($conversation));
+            }
         });
     }
 
@@ -289,8 +381,9 @@ class ConversationRepository
     }
 
     /**
-     * A person's conversations (including those they left — the history
-     * stays), freshest first. Search by group title or any member's name.
+     * A person's conversations (including groups they left — the history
+     * stays; a left record conversation is read on the record's page),
+     * freshest first. Search by group title or any member's name.
      *
      * @return Collection<int, Conversation>
      */
@@ -301,6 +394,10 @@ class ConversationRepository
 
         return $this->query()
             ->whereHas('participants', fn (Builder $query): Builder => $query->where('user_id', $user->getKey()))
+            // Record conversations only exist with the subject columns; without them the query stays that of 1.11.
+            ->when(ChatConfig::subjectsAvailable(), fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
+                ->where('type', '!=', ConversationType::Record)
+                ->orWhereHas('participants', fn (Builder $query): Builder => $query->where('user_id', $user->getKey())->whereNull('left_at'))))
             ->when($words !== [], function (Builder $query) use ($words, $user, $columns): void {
                 foreach ($words as $word) {
                     $like = '%'.$word.'%';
@@ -492,7 +589,7 @@ class ConversationRepository
     /**
      * Add a member or bring back one who left.
      */
-    private function addParticipant(Conversation $conversation, int|string $userId): void
+    public function join(Conversation $conversation, int|string $userId): void
     {
         $participant = $conversation->participants()->where('user_id', $userId)->first();
 

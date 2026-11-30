@@ -6,6 +6,7 @@ return [
     'chat' => 'Ћаскање',
     'type_direct' => 'Директна порука',
     'type_group' => 'Група',
+    'type_record' => 'Запис',
     'members' => 'Чланови',
     'group_title' => 'Назив групе',
     'new_direct' => 'Нова порука',
