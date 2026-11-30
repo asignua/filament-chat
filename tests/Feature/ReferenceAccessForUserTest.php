@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Tests\Feature;
 
+use Asignua\FilamentChat\Notifications\NewMessageNotification;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\References\ReferenceType;
 use Asignua\FilamentChat\Tests\TestCase;
 use Filament\Facades\Filament;
+use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
 use RuntimeException;
 use Workbench\App\Models\Note;
 
@@ -39,6 +42,43 @@ class ReferenceAccessForUserTest extends TestCase
         $this->actingAs($other);
         $this->assertTrue(app(ChatManager::class)->for('admin')?->references->get('note')->canView($note, $owner));
         $this->assertSame($other->getKey(), Filament::auth()->id());
+    }
+
+    public function test_without_a_current_panel_the_resource_check_runs_on_the_guard_filament_reads(): void
+    {
+        config([
+            'filament-chat.references.authorize' => 'resource',
+            'auth.guards.admin' => ['driver' => 'session', 'provider' => 'users'],
+        ]);
+        Filament::getPanel('admin')->authGuard('admin');
+        [$owner, $other] = [$this->user(), $this->user()];
+        $note = $this->note('Private', $owner);
+        $type = app(ChatManager::class)->for('admin')?->references->get('note');
+        Filament::setCurrentPanel(null);
+        $this->actingAs($other, 'web');
+
+        // A queue or console request: no current panel, the default panel's guard is not the default guard.
+        $this->assertTrue($type->canView($note, $owner));
+        $this->assertFalse($type->canView($note, $other));
+        $this->assertNull(auth()->guard('admin')->user(), 'the panel guard is back to the guest');
+        $this->assertSame($other->getKey(), auth()->guard('web')->id(), 'the default guard is untouched');
+    }
+
+    public function test_the_signed_in_viewer_s_own_record_title_swaps_nobody(): void
+    {
+        config(['filament-chat.references.authorize' => 'resource']);
+        $me = $this->user();
+        $conversation = app(ConversationRepository::class)->createForSubject($this->note('Mine', $me), $me);
+        $this->actingAs($me);
+        $message = $this->send($conversation, $me, 'Hi');
+        $events = 0;
+        Event::listen(Authenticated::class, function () use (&$events): void {
+            $events++;
+        });
+
+        $this->assertSame('Mine', $conversation->load('participants.user')->titleFor($me));
+        $this->assertStringContainsString('Mine', NewMessageNotification::title($conversation, $message, $me));
+        $this->assertSame(0, $events, 'no Authenticated event for the signed-in viewer');
     }
 
     public function test_visible_using_closures_get_the_user_and_old_ones_keep_working(): void

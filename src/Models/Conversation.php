@@ -115,11 +115,11 @@ class Conversation extends Model
     {
         $type = $this->subjectType();
         $id = $this->getAttributes()['subject_id'] ?? null;
-        $presented = $type !== null && $id !== null
-            ? app(ChatManager::class)->state()->references->present($type->getKey(), (string) $id, $viewer)
+        $label = $type !== null && $id !== null
+            ? app(ChatManager::class)->state()->references->label($type->getKey(), (string) $id, $viewer)
             : null;
 
-        return $presented['label'] ?? __('filament-chat::chat.reference_deleted');
+        return $label ?? __('filament-chat::chat.reference_deleted');
     }
 
     /**

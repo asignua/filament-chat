@@ -32,8 +32,12 @@ final class ChatUsers
     }
 
     /**
-     * Runs the callback with `$user` signed in on the guard current() reads (the current panel's, else the default),
-     * then puts the previous person — or the guest — back, also when the callback throws. Nothing touches the session.
+     * Runs the callback with `$user` signed in on the guard Filament's authorization reads (`Filament::auth()`: the
+     * current panel's, else the default panel's — so a resource rule answers for `$user` in a console, queue or
+     * broadcast request too; the default guard when there is no panel), then puts the previous person — or the
+     * guest — back, also when the callback throws. Nothing touches the session. When `$user` is already that
+     * guard's user the callback just runs; a real swap fires `Authenticated` on a session guard (on the swap and on
+     * the restore).
      *
      * @template T
      *
@@ -47,8 +51,13 @@ final class ChatUsers
             throw new InvalidArgumentException('ChatUsers::actingAs() needs an authenticatable user model.');
         }
 
-        $guard = Filament::getCurrentPanel() !== null ? Filament::auth() : auth()->guard();
+        $guard = Filament::getPanels() !== [] ? Filament::auth() : auth()->guard();
         $previous = $guard->user();
+
+        if ($previous instanceof Model && $previous::class === $user::class && Keys::same($previous->getKey(), $user->getKey())) {
+            return $callback();
+        }
+
         $guard->setUser($user);
 
         try {

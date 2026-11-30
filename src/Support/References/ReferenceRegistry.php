@@ -151,6 +151,21 @@ final class ReferenceRegistry
     }
 
     /**
+     * Only the label present() would show the viewer (null — the signed-in person): the title, "No access" or
+     * "Record deleted"; null for an unknown type. Skips the link, whose resource rule may need to act as the viewer.
+     */
+    public function label(?string $key, int|string|null $id, ?Model $viewer = null): ?string
+    {
+        $type = $this->get($key);
+
+        if ($type === null || $id === null) {
+            return null;
+        }
+
+        return $this->presentRecord($type, $type->find($id), $viewer, withUrl: false)['label'];
+    }
+
+    /**
      * present() for a whole feed: one query per type, one view check per
      * distinct record. Keys of the input are kept.
      *
@@ -195,11 +210,11 @@ final class ReferenceRegistry
     /**
      * @return array{type: string, label: string, url: string|null, icon: BackedEnum|string, color: string}
      */
-    private function presentRecord(ReferenceType $type, ?Model $record, ?Model $viewer = null): array
+    private function presentRecord(ReferenceType $type, ?Model $record, ?Model $viewer = null, bool $withUrl = true): array
     {
         $visible = $record !== null && $type->canView($record, $viewer);
         $url = match (true) {
-            !$visible => null,
+            !$visible || !$withUrl => null,
             // The resource's edit/view rule asks the signed-in user — for someone else it runs as them.
             $viewer !== null => ChatUsers::actingAs($viewer, fn (): ?string => $type->getUrl($record)),
             default => $type->getUrl($record),
