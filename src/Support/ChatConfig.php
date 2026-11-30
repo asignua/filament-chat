@@ -534,6 +534,17 @@ final class ChatConfig
         return self::nonEmptyString($state->setting('ui.slug')) ?? 'chat';
     }
 
+    /**
+     * The panels links built outside a panel (bell, mail, digest) prefer, in order (`panels.home`); the rest follow
+     * in registration order.
+     *
+     * @return list<string>
+     */
+    public static function homePanels(): array
+    {
+        return self::stringList(config('filament-chat.panels.home'));
+    }
+
     public static function navigationGroup(): ?string
     {
         return self::nonEmptyString(config('filament-chat.ui.navigation.group'));

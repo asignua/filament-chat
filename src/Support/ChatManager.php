@@ -9,6 +9,7 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Support\References\ReferenceRegistry;
 use Closure;
 use Filament\Facades\Filament;
+use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -181,6 +182,99 @@ final class ChatManager
     public function panel(): ?Panel
     {
         return $this->current()?->panel() ?? Filament::getCurrentOrDefaultPanel();
+    }
+
+    /**
+     * Run code as that panel (a queued notification, the console, broadcast auth — no panel is current there):
+     * Filament's current panel is that one meanwhile, the previous one comes back afterwards.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return T
+     */
+    public function withPanel(string $panelId, Closure $callback): mixed
+    {
+        $previous = Filament::getCurrentPanel();
+        Filament::setCurrentPanel($panelId);
+
+        try {
+            return $callback();
+        } finally {
+            Filament::setCurrentPanel($previous);
+        }
+    }
+
+    /**
+     * Whether the person is among the people of that chat panel (its `->users()` query, any tenant); null — of any
+     * chat panel (without one: the global config).
+     */
+    public function mayChat(Model $user, ?string $panelId = null): bool
+    {
+        $inQuery = fn (): bool => Tenancy::unscoped(fn (): bool => ChatUsers::query()->whereKey($user->getKey())->exists());
+
+        if ($panelId !== null) {
+            return isset($this->panels[$panelId]) && $this->withPanel($panelId, $inQuery);
+        }
+
+        if ($this->panels === []) {
+            return $inQuery();
+        }
+
+        foreach (array_keys($this->panels) as $id) {
+            if ($this->withPanel($id, $inQuery)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The chat panels in the order links prefer them: `panels.home` first (registered ids only), then the rest in
+     * registration order.
+     *
+     * @return list<PanelChat>
+     */
+    public function homePanels(): array
+    {
+        $home = [];
+
+        foreach (ChatConfig::homePanels() as $id) {
+            if (isset($this->panels[$id])) {
+                $home[$id] = $this->panels[$id];
+            }
+        }
+
+        return array_values($home + $this->panels);
+    }
+
+    /**
+     * The panel a conversation opens in for that person: the first home panel they may chat in and (a FilamentUser)
+     * access; without a recipient or when none fits — the first home panel. Null — no chat panel is registered.
+     */
+    public function forConversation(Conversation $conversation, ?Model $recipient = null): ?PanelChat
+    {
+        $panels = $this->homePanels();
+
+        if ($recipient === null) {
+            return $panels[0] ?? null;
+        }
+
+        foreach ($panels as $chat) {
+            $panel = $chat->panel();
+
+            if ($panel === null || $chat->panelId === null || !$this->mayChat($recipient, $chat->panelId)) {
+                continue;
+            }
+
+            if (!$recipient instanceof FilamentUser || $recipient->canAccessPanel($panel)) {
+                return $chat;
+            }
+        }
+
+        return $panels[0] ?? null;
     }
 
     /**

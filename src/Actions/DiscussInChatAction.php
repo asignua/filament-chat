@@ -95,7 +95,7 @@ class DiscussInChatAction extends Action
                     ->actions([
                         Action::make('openChat')
                             ->label(__('filament-chat::chat.open'))
-                            ->url(Chat::urlFor($conversation)),
+                            ->url(Chat::urlFor($conversation, ChatUsers::current())),
                     ])
                     ->send();
             });

@@ -10,6 +10,7 @@ use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -43,7 +44,7 @@ class NewMessageNotification extends Notification
             ->actions([
                 Action::make('open')
                     ->label(__('filament-chat::chat.open'))
-                    ->url(Chat::urlFor($this->conversation))
+                    ->url(Chat::urlFor($this->conversation, $notifiable instanceof Model ? $notifiable : null))
                     ->markAsRead(),
             ])
             ->getDatabaseMessage();

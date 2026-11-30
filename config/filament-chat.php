@@ -39,6 +39,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Panels
+    |--------------------------------------------------------------------------
+    |
+    | home — with the chat on several panels (Chat Pro): the panel ids a link
+    |        built outside a panel (a bell notification, a mail, the digest)
+    |        tries first, in order. A link goes to the first of them the
+    |        recipient may chat in and access; the panels not listed follow in
+    |        registration order. Empty = registration order.
+    |
+    */
+
+    'panels' => [
+        'home' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Features
     |--------------------------------------------------------------------------
     |

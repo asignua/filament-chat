@@ -15,6 +15,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
@@ -81,9 +82,13 @@ class Chat extends Page
         return 'danger';
     }
 
-    public static function urlFor(Conversation $conversation): string
+    /**
+     * A link to the conversation in the panel it belongs to for that person (see ChatManager::forConversation());
+     * without a recipient — the first home panel.
+     */
+    public static function urlFor(Conversation $conversation, ?Model $recipient = null): string
     {
-        $panel = app(ChatManager::class)->state()->panelId;
+        $panel = app(ChatManager::class)->forConversation($conversation, $recipient)?->panelId;
 
         // A link into the conversation's own tenant (a bell notification outlives the tenant that is current).
         $tenant = Tenancy::columnsAvailable() ? Tenancy::modelOf($conversation) : null;
