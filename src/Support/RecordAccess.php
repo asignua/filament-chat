@@ -114,8 +114,8 @@ final class RecordAccess
 
     /**
      * Put each conversation's record on its `subject` relation: the ones not yet remembered are loaded with one query
-     * per record type. Keys are compared in their {@see Keys} form; a string key the database matched in another case
-     * (a UUID on a case-insensitive collation) is taken when no record has the exact key.
+     * per record type. Keys match exactly in their {@see Keys} form only: a key in another case is a record gone, never
+     * another record (this decides access).
      *
      * @param array<int, Conversation> $conversations
      */
@@ -137,9 +137,18 @@ final class RecordAccess
                 ? $class::query()->whereIn((new $class)->getQualifiedKeyName(), array_values($ids))->get()
                 : collect();
 
+            $byKey = [];
+
+            foreach ($records as $record) {
+                $key = Keys::forModel($record, $record->getKey());
+
+                if ($key !== null) {
+                    $byKey[(string) $key] = $record;
+                }
+            }
+
             foreach ($ids as $id) {
-                $this->subjects[$type.'|'.$id] = $records->first(fn (Model $record): bool => Keys::same(Keys::forModel($record, $record->getKey()), $id))
-                    ?? (is_string($id) ? $records->first(fn (Model $record): bool => strcasecmp((string) $record->getKey(), $id) === 0) : null);
+                $this->subjects[$type.'|'.$id] = $byKey[(string) $id] ?? null;
             }
         }
 

@@ -251,13 +251,16 @@ class RecordAccessSeamTest extends TestCase
         $this->assertContains($reader->getKey(), app(ConversationRepository::class)->activeMemberIds($this->c));
     }
 
-    public function test_a_record_key_in_another_case_still_finds_its_record(): void
+    public function test_record_keys_match_in_their_keys_form_only_never_in_another_case(): void
     {
-        $token = UpperCaseToken::query()->create(['name' => 'T']);
-        $id = strtolower((string) $token->getKey());
-        $c = app(ConversationRepository::class)->createForSubject($token, $this->me);
-        // The database hands the key back in another case than the one stored (a UUID on a case-insensitive collation).
-        DB::table(ChatConfig::table('conversations'))->where('id', $c->id)->update(['subject_id' => ' '.$id.' ']);
+        $repo = app(ConversationRepository::class);
+        $padded = $repo->createForSubject(Token::query()->create(['name' => 'Padded']), $this->me);
+        DB::table(ChatConfig::table('conversations'))->where('id', $padded->id)->update(['subject_id' => ' '.$padded->subject_id.' ']);
+        // The database hands a record back whose key is in another case than the one stored: not the same record.
+        $upper = UpperCaseToken::query()->create(['name' => 'Upper']);
+        $cased = $repo->createForSubject($upper, $this->me);
+        DB::table(ChatConfig::table('conversations'))->where('id', $cased->id)->update(['subject_id' => strtolower((string) $upper->getKey())]);
+        $this->assertNotSame(strtolower((string) $upper->getKey()), $upper->getKey(), 'the model reports the key upper-cased');
         $seen = [];
         app(ChatManager::class)->recordAccessUsing(function (Conversation $c, Model $u, string $a) use (&$seen): bool {
             $seen[$c->id] = $c->getRelation('subject')?->getAttribute('name');
@@ -265,8 +268,9 @@ class RecordAccessSeamTest extends TestCase
             return true;
         });
         RecordAccess::deniedIds($this->me, RecordAccess::LIST);
-        $this->assertSame('T', $seen[$c->id] ?? null);
-        $this->assertNotSame($id, $token->getKey(), 'the model reports the key upper-cased');
+        $this->assertSame('Padded', $seen[$padded->id] ?? null, 'a key in another form (spaces) is the same record');
+        $this->assertArrayHasKey($cased->id, $seen);
+        $this->assertNull($seen[$cased->id], 'a key in another case is a record gone');
     }
 
     private function allowAll(Model $user): void

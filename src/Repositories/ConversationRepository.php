@@ -177,7 +177,9 @@ class ConversationRepository
                 return $conversation;
             });
         } catch (UniqueConstraintViolationException) {
-            $conversation = $this->findBySubject($record) ?? throw new InvalidArgumentException('The record conversation could not be stored.');
+            // A locking (current) read: inside an outer transaction a plain read under MySQL's REPEATABLE READ would
+            // see the snapshot taken before the winner committed — and miss it.
+            $conversation = $this->query()->where('subject_key', $this->subjectKey($record))->lockForUpdate()->first() ?? throw new InvalidArgumentException('The record conversation could not be stored.');
             $this->join($conversation, $creatorId);
 
             return $conversation;
@@ -642,8 +644,9 @@ class ConversationRepository
             // A savepoint: inside the caller's transaction a failed insert must not abort it (PostgreSQL).
             DB::transaction(fn (): bool => $participant->save());
         } catch (UniqueConstraintViolationException $e) {
-            // A parallel request joined them first (two first messages at once): that row is theirs.
-            $this->rejoin($conversation, $conversation->participants()->where('user_id', $userId)->first() ?? throw $e);
+            // A parallel request joined them first (two first messages at once): that row is theirs. A locking (current)
+            // read — the send's transaction may hold a REPEATABLE READ snapshot from before that row was committed.
+            $this->rejoin($conversation, $conversation->participants()->where('user_id', $userId)->lockForUpdate()->first() ?? throw $e);
         }
     }
 
