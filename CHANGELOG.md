@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.11.1 - 2026-11-30
+
+- Fixed: key normalization. `Keys::normalize()` turned any all-digit string shorter than 19 characters into an int and refused 19-digit ones, so a 19-digit (snowflake) integer key was refused, a zero-padded string key ("000123") named record 123, a numeric key of a string-keyed model ("42") was sent to the database as an int (an error on PostgreSQL: `character varying = integer`), and a stored `reference_id` of "0" read back as null. Now `normalize()` makes an int only of the canonical form of an integer within PHP_INT_MAX ("42", "0"; not "042") and keeps every other string as is; the new model-aware `Keys::forModel()` / `Keys::forType()` (used by `ChatUsers::key()` / `keys()` and `ReferenceType::key()`) gives an int only for an integer-keyed model and keeps a string key a string. `Keys::pair()` orders only canonical integers numerically, so "000123" and "123" no longer share a direct conversation; the `direct_key` of integer users is unchanged ("2:10").
+
 ## v1.11.0 - 2026-11-30
 
 - New: UUID / ULID user keys. The migrations take the `user_id` / `created_by_user_id` column type from the user model (`HasUuids`, `HasUlids`, any string key, or integer as before), and the code no longer casts a person's key to int: direct conversations, groups, mentions and their bell, editing one's own message, reactions, read receipts, presence, "Discuss in chat" and the people pickers all work with string keys. Existing installs keep their integer columns; nothing to do for them. Thanks to Twinded for the detailed report (#4).

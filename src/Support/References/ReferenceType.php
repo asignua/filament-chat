@@ -304,13 +304,12 @@ final class ReferenceType
 
     /**
      * A record key from outside (a form, a URL, a stored message), or null when it cannot be one of
-     * this model: with an integer key only whole numbers count.
+     * this model: with an integer key only whole numbers count, a string key stays a string ("42" and
+     * "000123" as they are).
      */
     public function key(mixed $id): int|string|null
     {
-        $id = Keys::normalize($id);
-
-        return $id === null || (is_string($id) && $this->hasIntegerKey()) ? null : $id;
+        return Keys::forModel($this->model, $id);
     }
 
     public function find(int|string $id): ?Model

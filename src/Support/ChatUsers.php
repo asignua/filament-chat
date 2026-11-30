@@ -220,7 +220,7 @@ final class ChatUsers
             return [];
         }
 
-        return Keys::many(self::query()->whereKey($ids)->pluck((new (ChatConfig::userModel()))->getKeyName())->all());
+        return self::keys(self::query()->whereKey($ids)->pluck((new (ChatConfig::userModel()))->getKeyName())->all());
     }
 
     public static function findChattable(mixed $id): ?Model
@@ -240,13 +240,12 @@ final class ChatUsers
 
     /**
      * A person's key from outside (a form, an event), or null when it cannot be one: with integer
-     * keys only whole numbers count, so a stray string never reaches an integer column.
+     * keys only whole numbers count, so a stray string never reaches an integer column; string keys
+     * stay strings ("42" and "000123" as they are).
      */
     public static function key(mixed $id): int|string|null
     {
-        $id = Keys::normalize($id);
-
-        return $id === null || (is_string($id) && self::integerKeys()) ? null : $id;
+        return Keys::forModel(ChatConfig::userModel(), $id);
     }
 
     /**
@@ -256,12 +255,18 @@ final class ChatUsers
      */
     public static function keys(iterable $ids): array
     {
-        return array_values(array_filter(Keys::many($ids), fn (int|string $id): bool => !(is_string($id) && self::integerKeys())));
-    }
+        $keyType = (new (ChatConfig::userModel()))->getKeyType();
+        $keys = [];
 
-    private static function integerKeys(): bool
-    {
-        return in_array((new (ChatConfig::userModel()))->getKeyType(), ['int', 'integer'], true);
+        foreach ($ids as $id) {
+            $key = Keys::forType($keyType, $id);
+
+            if ($key !== null) {
+                $keys[(string) $key] = $key;
+            }
+        }
+
+        return array_values($keys);
     }
 
     /**

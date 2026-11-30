@@ -106,7 +106,7 @@ class UuidKeysTest extends TestCase
         $this->assertSame(42, Keys::normalize('42'));
         $this->assertSame('01J0ABCDEF', Keys::normalize('01J0ABCDEF'));
         $this->assertNull(Keys::normalize(''));
-        $this->assertNull(Keys::normalize(0));
+        $this->assertSame(0, Keys::normalize(0)); // a stored 0 reads back as 0
         $this->assertNull(Keys::normalize(['x']));
         $this->assertTrue(Keys::same(42, '42'));
         $this->assertSame('2:10', Keys::pair(10, 2));

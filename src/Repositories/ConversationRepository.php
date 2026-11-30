@@ -54,8 +54,8 @@ class ConversationRepository
      */
     public function findOrCreateDirect(Model $a, Model $b): Conversation
     {
-        $aId = Keys::normalize($a->getKey());
-        $bId = Keys::normalize($b->getKey());
+        $aId = ChatUsers::key($a->getKey());
+        $bId = ChatUsers::key($b->getKey());
 
         if ($aId === null || $bId === null || Keys::same($aId, $bId)) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_self'));
@@ -404,7 +404,7 @@ class ConversationRepository
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
-        if (Tenancy::active() && count(ChatUsers::chattableIds($userIds)) !== count(Keys::many($userIds))) {
+        if (Tenancy::active() && count(ChatUsers::chattableIds($userIds)) !== count(ChatUsers::keys($userIds))) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
     }
@@ -460,7 +460,7 @@ class ConversationRepository
             throw new InvalidArgumentException(__('filament-chat::chat.error_title'));
         }
 
-        $members = Keys::many([$creatorId, ...ChatUsers::chattableIds($data->memberIds)]);
+        $members = ChatUsers::keys([$creatorId, ...ChatUsers::chattableIds($data->memberIds)]);
 
         if (count($members) < 2) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_members'));

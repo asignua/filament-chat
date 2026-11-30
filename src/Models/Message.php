@@ -58,8 +58,10 @@ class Message extends Model
     }
 
     /**
-     * The referenced record's key: an int for integer keys (the column is a string since 1.11, so
-     * "42" comes back as 42, as before), a UUID / ULID string as is.
+     * The referenced record's key: an int for the canonical form of an integer (the column is a
+     * string since 1.11, so "42" comes back as 42 as before, and "0" as 0), any other string
+     * ("000123", a UUID / ULID) as is. Looking the record up goes through ReferenceType::key(),
+     * which keeps "42" a string for a string-keyed model.
      *
      * @return Attribute<int|string|null, int|string|null>
      */
