@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Support;
 
+use Closure;
 use Filament\Facades\Filament;
 use Filament\Models\Contracts\HasName;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 /**
  * Everything the chat needs to know about the host's users: display name,
@@ -26,6 +29,37 @@ final class ChatUsers
         $user = Filament::getCurrentPanel() !== null ? Filament::auth()->user() : auth()->user();
 
         return $user instanceof Model ? $user : null;
+    }
+
+    /**
+     * Runs the callback with `$user` signed in on the guard current() reads (the current panel's, else the default),
+     * then puts the previous person — or the guest — back, also when the callback throws. Nothing touches the session.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return T
+     */
+    public static function actingAs(Model $user, Closure $callback): mixed
+    {
+        if (!$user instanceof Authenticatable) {
+            throw new InvalidArgumentException('ChatUsers::actingAs() needs an authenticatable user model.');
+        }
+
+        $guard = Filament::getCurrentPanel() !== null ? Filament::auth() : auth()->guard();
+        $previous = $guard->user();
+        $guard->setUser($user);
+
+        try {
+            return $callback();
+        } finally {
+            if ($previous !== null) {
+                $guard->setUser($previous);
+            } elseif (method_exists($guard, 'forgetUser')) {
+                $guard->forgetUser();
+            }
+        }
     }
 
     public static function name(Model $user): string

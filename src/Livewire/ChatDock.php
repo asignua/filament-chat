@@ -155,7 +155,7 @@ class ChatDock extends Component
         }
 
         Notification::make()
-            ->title(NewMessageNotification::title($conversation, $message))
+            ->title(NewMessageNotification::title($conversation, $message, $user))
             ->body(NewMessageNotification::body($message))
             ->icon(Chat::icon())
             ->actions([

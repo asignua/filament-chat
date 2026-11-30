@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Asignua\FilamentChat\Support\References;
 
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use BackedEnum;
 use Closure;
 use Filament\Models\Contracts\HasName;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +50,7 @@ final class ReferenceType
     /** @var list<string>|null */
     private ?array $searchColumns = null;
 
-    /** @var (Closure(Model): bool)|null */
+    /** @var (Closure(Model, ?Model): bool)|null */
     private ?Closure $visible = null;
 
     /**
@@ -140,9 +142,11 @@ final class ReferenceType
 
     /**
      * This type's own rule of who may see a record — overrides
-     * `filament-chat.references.authorize`.
+     * `filament-chat.references.authorize`. Gets the record and the person
+     * asked about (the signed-in one unless canView() names someone);
+     * a closure taking only the record works too.
      *
-     * @param Closure(Model): bool $visible
+     * @param Closure(Model, ?Model): bool $visible
      */
     public function visibleUsing(Closure $visible): self
     {
@@ -285,21 +289,39 @@ final class ReferenceType
     }
 
     /**
-     * May the current user see this record (its title and link)?
+     * May this person see this record (its title and link)? Null — the signed-in person.
      */
-    public function canView(Model $record): bool
+    public function canView(Model $record, ?Model $user = null): bool
     {
         if ($this->visible !== null) {
-            return (bool) ($this->visible)($record);
+            return (bool) ($this->visible)($record, $user ?? ChatUsers::current());
         }
+
+        $gate = $user !== null ? Gate::forUser($user) : app(GateContract::class);
 
         return match (ChatConfig::referenceAuthorization()) {
             'resource' => $this->resource !== null
-                ? $this->resource::canView($record)
-                : Gate::getPolicyFor($record) === null || Gate::allows('view', $record),
-            'policy' => Gate::allows('view', $record),
+                ? $this->resourceCanView($record, $user)
+                : Gate::getPolicyFor($record) === null || $gate->allows('view', $record),
+            'policy' => $gate->allows('view', $record),
             default => true,
         };
+    }
+
+    /**
+     * Filament's resource rule asks the panel's signed-in user, so for someone else it runs as them.
+     */
+    private function resourceCanView(Model $record, ?Model $user): bool
+    {
+        $resource = $this->resource;
+
+        if ($resource === null) {
+            return false;
+        }
+
+        return $user !== null
+            ? ChatUsers::actingAs($user, fn (): bool => $resource::canView($record))
+            : $resource::canView($record);
     }
 
     /**

@@ -38,7 +38,7 @@ class NewMessageNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return PanelNotification::make()
-            ->title(self::title($this->conversation, $this->message))
+            ->title(self::title($this->conversation, $this->message, $notifiable instanceof Model ? $notifiable : null))
             ->body(self::body($this->message))
             ->icon(Chat::icon())
             ->actions([
@@ -53,14 +53,17 @@ class NewMessageNotification extends Notification
     /**
      * Ready for Filament: it renders the title as HTML (sanitized, but links,
      * images and inline styles survive), so the user-supplied name and group
-     * title are escaped — they must stay plain text, as in the feed.
+     * title are escaped — they must stay plain text, as in the feed. A record
+     * conversation is titled as `$viewer` (the recipient; null — the
+     * signed-in person) may see the record: the bell is built in the
+     * sender's request, so it must not ask the sender.
      */
-    public static function title(Conversation $conversation, Message $message): string
+    public static function title(Conversation $conversation, Message $message, ?Model $viewer = null): string
     {
         $who = e($message->author !== null ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user'));
 
         return $conversation->isMultiParty()
-            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e($conversation->isRecord() ? $conversation->subjectTitle() : (string) $conversation->title)])
+            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e($conversation->isRecord() ? $conversation->subjectTitle($viewer) : (string) $conversation->title)])
             : __('filament-chat::chat.notification_title', ['who' => $who]);
     }
 

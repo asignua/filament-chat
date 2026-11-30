@@ -6,6 +6,7 @@ namespace Asignua\FilamentChat\Support\References;
 
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
+use Asignua\FilamentChat\Support\ChatUsers;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
@@ -132,12 +133,13 @@ final class ReferenceRegistry
     }
 
     /**
-     * How a reference looks to the current viewer: a deleted record keeps only
-     * its type, a record they may not view — the type without title or link.
+     * How a reference looks to the viewer (null — the signed-in person): a
+     * deleted record keeps only its type, a record they may not view — the
+     * type without title or link.
      *
      * @return array{type: string, label: string, url: string|null, icon: BackedEnum|string, color: string}|null
      */
-    public function present(?string $key, int|string|null $id): ?array
+    public function present(?string $key, int|string|null $id, ?Model $viewer = null): ?array
     {
         $type = $this->get($key);
 
@@ -145,7 +147,7 @@ final class ReferenceRegistry
             return null;
         }
 
-        return $this->presentRecord($type, $type->find($id));
+        return $this->presentRecord($type, $type->find($id), $viewer);
     }
 
     /**
@@ -193,9 +195,15 @@ final class ReferenceRegistry
     /**
      * @return array{type: string, label: string, url: string|null, icon: BackedEnum|string, color: string}
      */
-    private function presentRecord(ReferenceType $type, ?Model $record): array
+    private function presentRecord(ReferenceType $type, ?Model $record, ?Model $viewer = null): array
     {
-        $visible = $record !== null && $type->canView($record);
+        $visible = $record !== null && $type->canView($record, $viewer);
+        $url = match (true) {
+            !$visible => null,
+            // The resource's edit/view rule asks the signed-in user — for someone else it runs as them.
+            $viewer !== null => ChatUsers::actingAs($viewer, fn (): ?string => $type->getUrl($record)),
+            default => $type->getUrl($record),
+        };
 
         return [
             'type' => $type->getLabel(),
@@ -204,7 +212,7 @@ final class ReferenceRegistry
                 $visible => $type->getTitle($record),
                 default => __('filament-chat::chat.reference_hidden'),
             },
-            'url' => $visible ? $type->getUrl($record) : null,
+            'url' => $url,
             'icon' => $type->getIcon(),
             'color' => $type->getColor(),
         ];

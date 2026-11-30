@@ -87,7 +87,7 @@ class Conversation extends Model
 
     /**
      * How a viewer sees the conversation: a group by its title, a record one by
-     * the record's title (as a reference shows it), a direct one by the other
+     * the record's title as that viewer may see it, a direct one by the other
      * person's name. Expects `participants.user` to be loaded.
      */
     public function titleFor(Model $viewer): string
@@ -97,7 +97,7 @@ class Conversation extends Model
         }
 
         if ($this->isRecord()) {
-            return $this->subjectTitle();
+            return $this->subjectTitle($viewer);
         }
 
         $counterpart = $this->counterpartFor($viewer);
@@ -108,15 +108,15 @@ class Conversation extends Model
     }
 
     /**
-     * The record's title as the current viewer may see it ("No access" without view rights); "Record deleted" when
-     * the record or its type is gone.
+     * The record's title as the viewer may see it (null — the signed-in person; "No access" without view rights);
+     * "Record deleted" when the record or its type is gone.
      */
-    public function subjectTitle(): string
+    public function subjectTitle(?Model $viewer = null): string
     {
         $type = $this->subjectType();
         $id = $this->getAttributes()['subject_id'] ?? null;
         $presented = $type !== null && $id !== null
-            ? app(ChatManager::class)->state()->references->present($type->getKey(), (string) $id)
+            ? app(ChatManager::class)->state()->references->present($type->getKey(), (string) $id, $viewer)
             : null;
 
         return $presented['label'] ?? __('filament-chat::chat.reference_deleted');
