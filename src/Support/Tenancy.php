@@ -101,7 +101,7 @@ final class Tenancy
      */
     public static function enabled(): bool
     {
-        $configured = config('filament-chat.tenancy.enabled');
+        $configured = ChatConfig::get('tenancy.enabled');
 
         if ($configured !== null) {
             return (bool) $configured;
@@ -109,7 +109,7 @@ final class Tenancy
 
         $manager = app(ChatManager::class);
 
-        return $manager->resolveTenantUsing !== null || ($manager->panel()?->hasTenancy() ?? false);
+        return $manager->state()->resolveTenantUsing !== null || ($manager->panel()?->hasTenancy() ?? false);
     }
 
     /**
@@ -137,7 +137,7 @@ final class Tenancy
             return self::$override[0];
         }
 
-        $resolver = app(ChatManager::class)->resolveTenantUsing;
+        $resolver = app(ChatManager::class)->state()->resolveTenantUsing;
 
         return $resolver !== null ? $resolver() : Filament::getTenant();
     }
@@ -343,7 +343,7 @@ final class Tenancy
      */
     public static function limitUsersTo(Builder $query, mixed $tenant): void
     {
-        $custom = app(ChatManager::class)->tenantUsersUsing;
+        $custom = app(ChatManager::class)->state()->tenantUsersUsing;
 
         if ($custom !== null) {
             $custom($query, $tenant);
@@ -360,7 +360,7 @@ final class Tenancy
         $model = $query->getModel();
         $key = $model->qualifyColumn($model->getKeyName());
 
-        foreach (array_unique([(string) config('filament-chat.tenancy.members_relation', 'members'), 'members', 'users']) as $name) {
+        foreach (array_unique([(string) ChatConfig::get('tenancy.members_relation', 'members'), 'members', 'users']) as $name) {
             if ($name === '' || !method_exists($tenant, $name)) {
                 continue;
             }
@@ -425,7 +425,7 @@ final class Tenancy
     {
         [$hash, $key] = array_pad(explode('-', $segment, 2), 2, '');
 
-        $custom = app(ChatManager::class)->authorizeTenantChannelUsing;
+        $custom = app(ChatManager::class)->state()->authorizeTenantChannelUsing;
 
         if ($custom !== null) {
             return (bool) $custom($user, $segment);

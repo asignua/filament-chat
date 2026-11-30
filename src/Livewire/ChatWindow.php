@@ -508,7 +508,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
      */
     private function mayReference(): bool
     {
-        $type = app(ChatManager::class)->references->get($this->referenceType);
+        $type = app(ChatManager::class)->state()->references->get($this->referenceType);
         $record = $type !== null && $this->referenceId !== null ? $type->find($this->referenceId) : null;
 
         return $type !== null && $record !== null && $type->canView($record);
@@ -690,7 +690,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     {
         // A browser event can carry any type and id: only a record the person may see is taken,
         // and a refusal looks the same as an unknown type (no way to probe which ids exist).
-        $reference = app(ChatManager::class)->references->get($type);
+        $reference = app(ChatManager::class)->state()->references->get($type);
         $id = $reference?->key($id);
         $record = $reference !== null && $id !== null ? $reference->find($id) : null;
 
@@ -894,7 +894,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     public function attachRecordAction(): Action
     {
-        $references = app(ChatManager::class)->references;
+        $references = app(ChatManager::class)->state()->references;
 
         return Action::make('attachRecord')
             ->label(__('filament-chat::chat.attach_record'))
@@ -938,7 +938,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             : new Collection;
         $current = $this->current();
         $messages = $this->loadMessages($current);
-        $references = app(ChatManager::class)->references;
+        $references = app(ChatManager::class)->state()->references;
         $canSend = $current !== null && Gate::allows(ConversationPolicy::SEND, $current);
         $replying = $current !== null && $this->replyingTo !== null && ChatConfig::replies()
             ? app(MessageRepository::class)->findInConversation($current, $this->replyingTo, $this->messageScope())
@@ -992,7 +992,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         return view('filament-chat::livewire.chat-window', [
             'me' => $user,
             // Renders the extensions' markup for a named place: {{ $hook(ChatHook::COMPOSER_TOOLS) }}.
-            'hook' => fn (ChatHook $place, array $context = []): HtmlString => app(ChatManager::class)->hooks->render($place, $this, ['conversation' => $current, ...$context]),
+            'hook' => fn (ChatHook $place, array $context = []): HtmlString => app(ChatManager::class)->state()->hooks->render($place, $this, ['conversation' => $current, ...$context]),
             'tombstones' => $tombstones,
             'messageReferences' => $messageReferences,
             'conversations' => $conversations,
@@ -1264,7 +1264,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
      */
     private static function searchRecords(mixed $type, string $search): array
     {
-        $reference = app(ChatManager::class)->references->get(is_string($type) ? $type : null);
+        $reference = app(ChatManager::class)->state()->references->get(is_string($type) ? $type : null);
 
         if ($reference === null || trim($search) === '') {
             return [];
@@ -1290,6 +1290,6 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             return null;
         }
 
-        return app(ChatManager::class)->references->present($type, $id)['label'] ?? null;
+        return app(ChatManager::class)->state()->references->present($type, $id)['label'] ?? null;
     }
 }

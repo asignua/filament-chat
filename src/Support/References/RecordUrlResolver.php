@@ -28,7 +28,7 @@ final class RecordUrlResolver
             return null;
         }
 
-        $references = app(ChatManager::class)->references;
+        $references = app(ChatManager::class)->state()->references;
 
         if ($references->forResource($match['resource']) === []) {
             return null;
@@ -52,7 +52,7 @@ final class RecordUrlResolver
     {
         $match = self::match($url);
 
-        if ($match === null || app(ChatManager::class)->references->forResource($match['resource']) !== []) {
+        if ($match === null || app(ChatManager::class)->state()->references->forResource($match['resource']) !== []) {
             return null;
         }
 

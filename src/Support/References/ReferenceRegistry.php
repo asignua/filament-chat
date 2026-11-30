@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Support\References;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use BackedEnum;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
 
@@ -26,6 +27,11 @@ final class ReferenceRegistry
     private ?AllResources $all = null;
 
     private bool $expanded = false;
+
+    /**
+     * @param string|null $panelId the panel whose resources "all resources" expands to; null — the chat panel of the moment
+     */
+    public function __construct(public readonly ?string $panelId = null) {}
 
     public function register(ReferenceType|AllResources $type): void
     {
@@ -202,7 +208,7 @@ final class ReferenceRegistry
             return;
         }
 
-        $panel = app(ChatManager::class)->panel();
+        $panel = $this->panelId !== null ? Filament::getPanel($this->panelId, isStrict: false) : app(ChatManager::class)->panel();
 
         if ($panel === null) {
             return;

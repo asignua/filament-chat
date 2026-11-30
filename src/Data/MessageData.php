@@ -32,7 +32,7 @@ final readonly class MessageData
         $id = $data['reference_id'] ?? null;
         $replyTo = $data['reply_to'] ?? null;
 
-        $reference = is_string($type) ? app(ChatManager::class)->references->get($type) : null;
+        $reference = is_string($type) ? app(ChatManager::class)->state()->references->get($type) : null;
         $type = $reference !== null ? $type : null;
         // A whole number, or a UUID / ULID when the referenced model has a string key.
         $id = $reference?->key($id);

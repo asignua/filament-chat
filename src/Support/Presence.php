@@ -82,7 +82,7 @@ final class Presence
             return [];
         }
 
-        $hide = app(ChatManager::class)->hidePresenceUsing;
+        $hide = app(ChatManager::class)->state()->hidePresenceUsing;
         $visible = [];
 
         foreach ($users as $user) {

@@ -354,9 +354,7 @@ class ReferencesTest extends TestCase
      */
     private function resolveWith(ReferenceRegistry $registry, string $url): ?array
     {
-        $manager = app(ChatManager::class);
-        $this->app->instance(ChatManager::class, new ChatManager($registry));
-        app(ChatManager::class)->panelId = $manager->panelId;
+        app(ChatManager::class)->current()->references = $registry;
 
         return RecordUrlResolver::resolve($url);
     }

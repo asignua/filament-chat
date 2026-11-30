@@ -12,9 +12,9 @@ use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\HtmlString;
 
 /**
- * Markup extensions add to the chat window's named places (see ChatHook). Lives
- * in ChatManager, so it works wherever the window is mounted and survives the
- * plugin instance — an extension may register from its own service provider.
+ * Markup extensions add to the chat window's named places (see ChatHook). One per
+ * chat panel (its PanelChat in ChatManager), so it works wherever the window is
+ * mounted — an extension registers through `app(ChatManager::class)->state()->hooks`.
  */
 final class ChatHooks
 {

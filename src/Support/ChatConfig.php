@@ -16,8 +16,9 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Typed access to config/filament-chat.php. The plugin's fluent setters write
- * into the same keys, so this is the one place every setting is read from.
+ * Typed access to config/filament-chat.php. The plugin's fluent setters override
+ * the same keys for their panel (kept in ChatManager, see self::get()), so this is
+ * the one place every setting is read from.
  */
 final class ChatConfig
 {
@@ -29,6 +30,14 @@ final class ChatConfig
     public const string ECHO_FILAMENT = 'filament';
 
     public const string ECHO_HOST = 'host';
+
+    /**
+     * A setting of the chat panel of the moment: what its plugin set, else `config("filament-chat.$key")`.
+     */
+    public static function get(string $key, mixed $default = null): mixed
+    {
+        return app(ChatManager::class)->state()->setting($key, $default);
+    }
 
     /**
      * @return class-string<Conversation>
@@ -73,7 +82,7 @@ final class ChatConfig
      */
     public static function windowComponent(): string
     {
-        $class = config('filament-chat.ui.window_component') ?: ChatWindow::class;
+        $class = self::get('ui.window_component') ?: ChatWindow::class;
 
         if (!is_string($class) || !is_a($class, ChatWindow::class, true)) {
             throw new InvalidArgumentException('filament-chat.ui.window_component must be '.ChatWindow::class.' or a subclass of it.');
@@ -120,22 +129,22 @@ final class ChatConfig
 
     public static function groups(): bool
     {
-        return (bool) config('filament-chat.features.groups', true);
+        return (bool) self::get('features.groups', true);
     }
 
     public static function reactions(): bool
     {
-        return (bool) config('filament-chat.features.reactions', true);
+        return (bool) self::get('features.reactions', true);
     }
 
     public static function mentions(): bool
     {
-        return (bool) config('filament-chat.features.mentions', true);
+        return (bool) self::get('features.mentions', true);
     }
 
     public static function avatars(): bool
     {
-        return (bool) config('filament-chat.features.avatars', true);
+        return (bool) self::get('features.avatars', true);
     }
 
     /**
@@ -143,12 +152,12 @@ final class ChatConfig
      */
     public static function mute(): bool
     {
-        return (bool) config('filament-chat.features.mute', true) && self::muteAvailable();
+        return (bool) self::get('features.mute', true) && self::muteAvailable();
     }
 
     public static function replies(): bool
     {
-        return (bool) config('filament-chat.features.replies', true) && self::repliesAvailable();
+        return (bool) self::get('features.replies', true) && self::repliesAvailable();
     }
 
     /**
@@ -229,7 +238,7 @@ final class ChatConfig
 
     public static function presence(): bool
     {
-        return (bool) config('filament-chat.presence.enabled', true);
+        return (bool) self::get('presence.enabled', true);
     }
 
     /**
@@ -274,7 +283,7 @@ final class ChatConfig
      */
     public static function presenceOnlineSeconds(): int
     {
-        return max(1, (int) config('filament-chat.presence.online_seconds', 90));
+        return max(1, (int) self::get('presence.online_seconds', 90));
     }
 
     /**
@@ -282,17 +291,17 @@ final class ChatConfig
      */
     public static function presenceHeartbeat(): int
     {
-        return max(1, (int) config('filament-chat.presence.heartbeat_seconds', 30));
+        return max(1, (int) self::get('presence.heartbeat_seconds', 30));
     }
 
     public static function readReceipts(): bool
     {
-        return (bool) config('filament-chat.features.read_receipts', true);
+        return (bool) self::get('features.read_receipts', true);
     }
 
     public static function editingEnabled(): bool
     {
-        return (bool) config('filament-chat.features.editing.enabled', true);
+        return (bool) self::get('features.editing.enabled', true);
     }
 
     /**
@@ -300,7 +309,7 @@ final class ChatConfig
      */
     public static function editingWindow(): ?int
     {
-        $window = config('filament-chat.features.editing.window');
+        $window = self::get('features.editing.window');
 
         return is_numeric($window) ? max(0, (int) $window) : null;
     }
@@ -329,7 +338,7 @@ final class ChatConfig
      */
     public static function referenceAuthorization(): ?string
     {
-        $mode = config('filament-chat.references.authorize', 'policy');
+        $mode = self::get('references.authorize', 'policy');
 
         return in_array($mode, ['policy', 'resource'], true) ? $mode : null;
     }
@@ -352,7 +361,7 @@ final class ChatConfig
 
     public static function realtime(): bool
     {
-        $enabled = config('filament-chat.realtime.enabled');
+        $enabled = self::get('realtime.enabled');
 
         if (is_bool($enabled)) {
             return $enabled;
@@ -496,27 +505,33 @@ final class ChatConfig
 
     public static function dock(): bool
     {
-        return (bool) config('filament-chat.ui.dock', true);
+        return (bool) self::get('ui.dock', true);
     }
 
     public static function pinnable(): bool
     {
-        return (bool) config('filament-chat.ui.pinnable', true);
+        return (bool) self::get('ui.pinnable', true);
     }
 
     public static function tabBadge(): bool
     {
-        return (bool) config('filament-chat.ui.tab_badge', true);
+        return (bool) self::get('ui.tab_badge', true);
     }
 
     public static function color(): string
     {
-        return self::nonEmptyString(config('filament-chat.ui.color')) ?? 'primary';
+        return self::nonEmptyString(self::get('ui.color')) ?? 'primary';
     }
 
-    public static function slug(): string
+    /**
+     * The chat page's slug on that panel; null — the panel of the moment.
+     */
+    public static function slug(?string $panelId = null): string
     {
-        return self::nonEmptyString(config('filament-chat.ui.slug')) ?? 'chat';
+        $manager = app(ChatManager::class);
+        $state = ($panelId !== null ? $manager->for($panelId) : null) ?? $manager->state();
+
+        return self::nonEmptyString($state->setting('ui.slug')) ?? 'chat';
     }
 
     public static function navigationGroup(): ?string
@@ -526,7 +541,7 @@ final class ChatConfig
 
     public static function navigationSort(): ?int
     {
-        $sort = config('filament-chat.ui.navigation.sort', 90);
+        $sort = self::get('ui.navigation.sort', 90);
 
         return is_numeric($sort) ? (int) $sort : null;
     }

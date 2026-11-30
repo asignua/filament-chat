@@ -35,7 +35,7 @@ class Chat extends Page
 
     public static function getSlug(?Panel $panel = null): string
     {
-        return ChatConfig::slug();
+        return ChatConfig::slug($panel?->getId());
     }
 
     public static function getNavigationIcon(): string|BackedEnum|null
@@ -83,7 +83,7 @@ class Chat extends Page
 
     public static function urlFor(Conversation $conversation): string
     {
-        $panel = app(ChatManager::class)->panelId;
+        $panel = app(ChatManager::class)->state()->panelId;
 
         // A link into the conversation's own tenant (a bell notification outlives the tenant that is current).
         $tenant = Tenancy::columnsAvailable() ? Tenancy::modelOf($conversation) : null;
@@ -111,6 +111,6 @@ class Chat extends Page
 
     private static function plugin(): ?FilamentChatPlugin
     {
-        return app(ChatManager::class)->plugin;
+        return app(ChatManager::class)->state()->plugin;
     }
 }

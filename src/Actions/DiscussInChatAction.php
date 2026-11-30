@@ -53,7 +53,7 @@ class DiscussInChatAction extends Action
             ->color('gray')
             ->modalHeading(__('filament-chat::chat.discuss'))
             ->modalWidth('lg')
-            ->visible(fn (?Model $record): bool => $record !== null && app(ChatManager::class)->references->forRecord($record) !== null)
+            ->visible(fn (?Model $record): bool => $record !== null && app(ChatManager::class)->state()->references->forRecord($record) !== null)
             ->schema([
                 Select::make('to')
                     ->label(__('filament-chat::chat.discuss_to'))
@@ -69,7 +69,7 @@ class DiscussInChatAction extends Action
             ->modalSubmitActionLabel(__('filament-chat::chat.send'))
             ->action(function (array $data, Model $record): void {
                 $me = ChatUsers::current();
-                $type = app(ChatManager::class)->references->forRecord($record);
+                $type = app(ChatManager::class)->state()->references->forRecord($record);
 
                 if ($me === null || $type === null) {
                     return;

@@ -90,7 +90,7 @@ class Message extends Model
             return Str::limit($this->body, $limit);
         }
 
-        $type = app(ChatManager::class)->references->get($this->reference_type);
+        $type = app(ChatManager::class)->state()->references->get($this->reference_type);
 
         return '📎 '.($type?->getLabel() ?? __('filament-chat::chat.attachment'));
     }

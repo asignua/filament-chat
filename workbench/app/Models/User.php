@@ -55,9 +55,12 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         return ['is_active' => 'boolean', 'password' => 'hashed'];
     }
 
+    /**
+     * Volunteers ("Vol…") are kept out of the admin panel (the multi-panel tests).
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active;
+        return $this->is_active && ($panel->getId() !== 'admin' || !str_starts_with((string) $this->name, 'Vol'));
     }
 
     /**

@@ -12,39 +12,38 @@ use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 /**
- * Runtime settings the plugin hands over when its panel registers — they are
- * also needed outside a panel request (broadcast auth, notifications built
- * in a service), so they live in a container singleton rather than on the
- * plugin instance.
+ * The chat panels: one PanelChat per panel the plugin is registered on, with what its plugin handed over.
+ * They are also needed outside a panel request (broadcast auth, notifications built in a service), so they
+ * live in a container singleton rather than on the plugin instance. Read the panel of the moment with
+ * {@see self::state()}.
+ *
+ * The properties below are deprecated since 1.12 (removal no earlier than 2.0): they read and write the
+ * {@see self::state()} of the current panel — use `state()->…` or `for($panelId)->…`.
+ *
+ * @property ?FilamentChatPlugin $plugin deprecated: state()->plugin
+ * @property ?string $panelId deprecated: state()->panelId
+ * @property ReferenceRegistry $references deprecated: state()->references
+ * @property-read ChatHooks $hooks deprecated: state()->hooks
+ * @property (Closure(Builder<Model>): mixed)|null $modifyUsersQueryUsing deprecated: state()->modifyUsersQueryUsing
+ * @property (Closure(Model): string)|null $userNameUsing deprecated: state()->userNameUsing
+ * @property (Closure(Model): ?string)|null $avatarUsing deprecated: state()->avatarUsing
+ * @property (Closure(Model, ?Model, ?Conversation=): bool)|null $hidePresenceUsing deprecated: state()->hidePresenceUsing
+ * @property (Closure(): mixed)|null $resolveTenantUsing deprecated: state()->resolveTenantUsing
+ * @property (Closure(Builder<Model>, mixed): mixed)|null $tenantUsersUsing deprecated: state()->tenantUsersUsing
+ * @property (Closure(Model, string): bool)|null $authorizeTenantChannelUsing deprecated: state()->authorizeTenantChannelUsing
  */
 final class ChatManager
 {
-    /** @var (Closure(Builder<Model>): mixed)|null */
-    public ?Closure $modifyUsersQueryUsing = null;
+    /** The former properties, now on PanelChat ($hooks is read-only, as it was). */
+    private const array WRITABLE = [
+        'plugin', 'panelId', 'references', 'modifyUsersQueryUsing', 'userNameUsing', 'avatarUsing',
+        'hidePresenceUsing', 'resolveTenantUsing', 'tenantUsersUsing', 'authorizeTenantChannelUsing',
+    ];
 
-    /** @var (Closure(Model): string)|null */
-    public ?Closure $userNameUsing = null;
-
-    /** @var (Closure(Model): ?string)|null */
-    public ?Closure $avatarUsing = null;
-
-    /** @var (Closure(Model, ?Model, ?Conversation=): bool)|null */
-    public ?Closure $hidePresenceUsing = null;
-
-    /** @var (Closure(): mixed)|null the current tenant, for apps with their own tenancy (stancl…) */
-    public ?Closure $resolveTenantUsing = null;
-
-    /** @var (Closure(Builder<Model>, mixed): mixed)|null narrows the people query to the tenant's members */
-    public ?Closure $tenantUsersUsing = null;
-
-    /** @var (Closure(Model, string): bool)|null may the person listen on this tenant's channel */
-    public ?Closure $authorizeTenantChannelUsing = null;
-
-    public ?FilamentChatPlugin $plugin = null;
-
-    public ?string $panelId = null;
+    private const array PROXIED = [...self::WRITABLE, 'hooks'];
 
     /**
      * Whether the messages table has `reply_to_id` — checked once per
@@ -67,20 +66,118 @@ final class ChatManager
     /** Whether the conversations table has the tenant columns (see Tenancy::columnsAvailable()); null — not yet. */
     public ?bool $tenantColumns = null;
 
-    public readonly ChatHooks $hooks;
+    /** @var array<string, PanelChat> panel id → its chat, in registration order */
+    private array $panels = [];
 
-    public function __construct(public readonly ReferenceRegistry $references)
+    /** The state of code that runs before or without any chat panel (console): the global config, no closures. */
+    private readonly PanelChat $detached;
+
+    /**
+     * @param ReferenceRegistry|null $references the record types of the detached state
+     */
+    public function __construct(?ReferenceRegistry $references = null)
     {
-        $this->hooks = new ChatHooks;
+        $this->detached = new PanelChat(null, references: $references ?? new ReferenceRegistry);
     }
 
     /**
-     * The panel the plugin is registered on; without it — the current one.
+     * Take over what the plugin registered on the panel. The same panel again (a host or a test re-registering
+     * it) replaces its settings, closures and record types; its window hooks are kept. Null — the panel is not
+     * taken (the one-panel rule).
+     */
+    public function register(Panel $panel, FilamentChatPlugin $plugin): ?PanelChat // @phpstan-ignore return.unusedType (null: the one-panel rule)
+    {
+        $id = $panel->getId();
+        $state = $this->panels[$id] ??= new PanelChat($id, $plugin, hooks: $plugin->getHooks());
+
+        $state->plugin = $plugin;
+        $state->settings = $plugin->getSettings();
+
+        foreach ($plugin->getClosures() as $property => $closure) {
+            $state->{$property} = $closure;
+        }
+
+        $state->references = new ReferenceRegistry($id);
+
+        foreach ($plugin->getReferences() as $type) {
+            $state->references->register($type);
+        }
+
+        return $state;
+    }
+
+    /**
+     * @return array<string, PanelChat>
+     */
+    public function panels(): array
+    {
+        return $this->panels;
+    }
+
+    public function for(string $panelId): ?PanelChat
+    {
+        return $this->panels[$panelId] ?? null;
+    }
+
+    /**
+     * The chat of Filament's current panel when it is a chat panel, else of the first registered one; null —
+     * none is registered. Asked anew each time: a request (or a test) may switch panels.
+     */
+    public function current(): ?PanelChat
+    {
+        $id = Filament::getCurrentPanel()?->getId();
+
+        if ($id !== null && isset($this->panels[$id])) {
+            return $this->panels[$id];
+        }
+
+        $first = array_key_first($this->panels);
+
+        return $first !== null ? $this->panels[$first] : null;
+    }
+
+    /**
+     * The chat of the moment — {@see self::current()}, or the detached state when no panel is registered.
+     */
+    public function state(): PanelChat
+    {
+        return $this->current() ?? $this->detached;
+    }
+
+    /**
+     * The chat's panel; without one — Filament's current (or default) panel.
      */
     public function panel(): ?Panel
     {
-        return $this->panelId !== null
-            ? Filament::getPanel($this->panelId, isStrict: false)
-            : Filament::getCurrentOrDefaultPanel();
+        return $this->current()?->panel() ?? Filament::getCurrentOrDefaultPanel();
+    }
+
+    /**
+     * @deprecated since 1.12 — the former properties (see the class doc): use state()->…
+     */
+    public function __get(string $name): mixed
+    {
+        if (!in_array($name, self::PROXIED, true)) {
+            throw new LogicException('Undefined property '.self::class.'::$'.$name);
+        }
+
+        return $this->state()->{$name};
+    }
+
+    /**
+     * @deprecated since 1.12 — the former properties (see the class doc): use state()->…
+     */
+    public function __set(string $name, mixed $value): void
+    {
+        if (!in_array($name, self::WRITABLE, true)) {
+            throw new LogicException(($name === 'hooks' ? 'Cannot modify readonly property ' : 'Undefined property ').self::class.'::$'.$name);
+        }
+
+        $this->state()->{$name} = $value;
+    }
+
+    public function __isset(string $name): bool
+    {
+        return in_array($name, self::PROXIED, true) && isset($this->state()->{$name});
     }
 }

@@ -9,6 +9,7 @@ use Asignua\FilamentChat\Livewire\ChatWindow;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatHooks;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\References\AllResources;
 use Asignua\FilamentChat\Support\References\ReferenceType;
@@ -33,7 +34,8 @@ use UnitEnum;
  *         ->users(fn (Builder $query) => $query->where('is_active', true))
  *         ->references([ReferenceType::resource(OrderResource::class)]))
  *
- * Every setter overrides the matching key of config/filament-chat.php; what is
+ * Every setter overrides the matching key of config/filament-chat.php for this
+ * panel only (ChatManager keeps it per panel, config() is not touched); what is
  * not set here comes from the config. Closures live here only (config must stay
  * cacheable).
  */
@@ -75,6 +77,8 @@ class FilamentChatPlugin implements Plugin
      * @var array<string, mixed>
      */
     protected array $config = [];
+
+    protected ?ChatHooks $hooks = null;
 
     public static function make(): static
     {
@@ -354,9 +358,59 @@ class FilamentChatPlugin implements Plugin
      */
     public function renderHook(ChatHook $hook, Closure $render): static
     {
-        app(ChatManager::class)->hooks->register($hook, $render);
+        $this->getHooks()->register($hook, $render);
 
         return $this;
+    }
+
+    /**
+     * The window hooks of this plugin — handed to its panel's chat on register().
+     */
+    public function getHooks(): ChatHooks
+    {
+        return $this->hooks ??= new ChatHooks;
+    }
+
+    /**
+     * What the setters collected: dotted key under `filament-chat.` → value.
+     *
+     * @return array<string, mixed>
+     */
+    public function getSettings(): array
+    {
+        return $this->config;
+    }
+
+    /**
+     * The closures given to the setters, by the PanelChat property they fill.
+     *
+     * @internal read by ChatManager::register()
+     *
+     * @return array{modifyUsersQueryUsing: (Closure(Builder<Model>): mixed)|null, userNameUsing: (Closure(Model): string)|null, avatarUsing: (Closure(Model): ?string)|null, hidePresenceUsing: (Closure(Model, ?Model, ?Conversation=): bool)|null, resolveTenantUsing: (Closure(): mixed)|null, tenantUsersUsing: (Closure(Builder<Model>, mixed): mixed)|null, authorizeTenantChannelUsing: (Closure(Model, string): bool)|null}
+     */
+    public function getClosures(): array
+    {
+        return [
+            'modifyUsersQueryUsing' => $this->users,
+            'userNameUsing' => $this->userName,
+            'avatarUsing' => $this->avatarUrl,
+            'hidePresenceUsing' => $this->hidePresence,
+            'resolveTenantUsing' => $this->resolveTenant,
+            'tenantUsersUsing' => $this->tenantUsers,
+            'authorizeTenantChannelUsing' => $this->authorizeTenantChannel,
+        ];
+    }
+
+    /**
+     * The record types given to references(), resolved.
+     *
+     * @internal read by ChatManager::register()
+     *
+     * @return list<AllResources|ReferenceType>
+     */
+    public function getReferences(): array
+    {
+        return value($this->references);
     }
 
     public function navigationIcon(string|BackedEnum|Closure|null $icon): static
@@ -397,26 +451,16 @@ class FilamentChatPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        foreach ($this->config as $key => $value) {
-            config(['filament-chat.'.$key => $value]);
+        $manager = app(ChatManager::class);
+        // The same panel again (a re-registration): only its settings are replaced — the page and the
+        // render hooks are already on it.
+        $again = $manager->for($panel->getId()) !== null;
+
+        if ($manager->register($panel, $this) === null || $again) {
+            return;
         }
 
         $panel->pages([Chat::class]);
-
-        $manager = app(ChatManager::class);
-        $manager->plugin = $this;
-        $manager->panelId = $panel->getId();
-        $manager->modifyUsersQueryUsing = $this->users;
-        $manager->userNameUsing = $this->userName;
-        $manager->avatarUsing = $this->avatarUrl;
-        $manager->hidePresenceUsing = $this->hidePresence;
-        $manager->resolveTenantUsing = $this->resolveTenant;
-        $manager->tenantUsersUsing = $this->tenantUsers;
-        $manager->authorizeTenantChannelUsing = $this->authorizeTenantChannel;
-
-        foreach (value($this->references) as $type) {
-            $manager->references->register($type);
-        }
 
         $panel
             // After the panel's theme, not before it as auto-loaded plugin assets are: a

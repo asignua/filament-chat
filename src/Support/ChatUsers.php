@@ -30,7 +30,7 @@ final class ChatUsers
 
     public static function name(Model $user): string
     {
-        $resolver = app(ChatManager::class)->userNameUsing;
+        $resolver = app(ChatManager::class)->state()->userNameUsing;
 
         if ($resolver !== null) {
             return (string) $resolver($user);
@@ -60,7 +60,7 @@ final class ChatUsers
      */
     public static function avatar(Model $user): ?string
     {
-        $resolver = app(ChatManager::class)->avatarUsing;
+        $resolver = app(ChatManager::class)->state()->avatarUsing;
 
         if ($resolver !== null) {
             $url = $resolver($user);
@@ -81,7 +81,7 @@ final class ChatUsers
     {
         $model = ChatConfig::userModel();
         $query = $model::query();
-        $modifier = app(ChatManager::class)->modifyUsersQueryUsing;
+        $modifier = app(ChatManager::class)->state()->modifyUsersQueryUsing;
 
         if ($modifier !== null) {
             $modifier($query);
