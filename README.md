@@ -1,3 +1,9 @@
+**Which panel a link opens.** A link is `Chat::urlFor($conversation, $recipient)` (bell notifications, mails and so on
+build it for the recipient). It opens the current panel when that is a chat panel the person (the recipient; without one,
+the signed-in user) may chat in and can access (`canAccessPanel()`); otherwise the first `panels.home` panel they fit
+(the panels not listed follow in registration order); if none fits, the first home panel. With an add-on that scopes
+conversations by panel (`scopeConversationsByPanel()`), a conversation stamped with a panel always opens in that panel.
+
 # Filament Chat
 
 [![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://stand-with-ukraine.pp.ua)
@@ -26,7 +32,8 @@ Works with or without a websocket server: turn real-time on with one environment
 - [Real-time delivery](#real-time-delivery) — Reverb, Docker, nginx, Pusher, polling
 - [Notifications](#notifications)
 - [Translations](#translations) — your language, your own wording
-- [Upgrading to 1.11](#upgrading-to-111) — UUID / ULID keys, mute (earlier upgrades below it)
+- [Upgrading to 1.12](#upgrading-to-112) — several panels, record conversations (earlier upgrades below it)
+- [Upgrading to 1.11](#upgrading-to-111) — UUID / ULID keys, mute
 - [Several panels](#several-panels) — one panel in the free chat, several with Chat Pro; `panels.home`
 - [Record conversations](#record-conversations) — one conversation per record (Chat Pro)
 - [Customising](#customising) — own models, audit trail, events
@@ -510,9 +517,9 @@ What to check:
   `ChatConfig` (or `ChatManager::state()`) instead.
 - The `ChatManager` properties (`$plugin`, `$hooks`, `$references`, `$userNameUsing` …) are deprecated; they still work
   as proxies to the current panel until 2.0.
-- `->visibleUsing()` closures on a `ReferenceType` are now called with the person as a second argument (`?Model`,
-  null for a guest). A one-parameter closure is fine; a second parameter typed `Model` (not nullable) fails for a guest.
-- A second panel registering the plugin is ignored with a logged warning (it never was supported); Chat Pro lifts it.
+- `->visibleUsing()` closures on a `ReferenceType` are now called with the person as a second argument (`?Model`: the
+  given user, else the signed-in user, null for a guest). A one-parameter closure is fine; a second parameter typed `Model` (not nullable) fails for a guest.
+- Only the first chat panel keeps the plugin: a later panel registering it is ignored with a logged warning (panel registration order decides; it never was supported). An add-on such as Chat Pro lifts that.
 - Code that built a link with `Chat::urlFor($conversation)` can pass the recipient: `Chat::urlFor($conversation, $recipient)`.
 
 ## Upgrading to 1.11
@@ -592,7 +599,7 @@ the colour, the slug, the avatar and name closures, tenancy and the hooks belong
 (read them through `ChatConfig`). `FilamentChatPlugin::register()` no longer writes into `config('filament-chat.*')`;
 the config file stays the defaults, and is what code without any registered panel reads.
 
-**The free chat is one panel.** If a second panel registers the plugin, it is ignored and one warning is logged
+**The free chat is one panel.** The first panel that registers the plugin (panel registration order decides) keeps it; if a later panel registers it, that one is ignored and one warning is logged
 (`filament-chat: the chat is already on panel "admin"; registering it on "volunteer" is ignored (one panel without Chat Pro)`).
 An add-on such as [Chat Pro](https://github.com/asignua/filament-chat-pro-docs) lifts the rule (it calls
 `app(ChatManager::class)->allowMultiplePanels()`), and then every panel with the plugin has its own users, references,
@@ -750,7 +757,7 @@ trailing `?Closure $scope` — that is how `modifyMessagesQuery()` reaches them.
 
 ### Record access, mentions and panels
 
-For add-ons (Chat Pro registers these); all installation-wide, none changes the stock chat.
+For add-ons (an add-on such as Chat Pro registers these); all installation-wide, none changes the stock chat.
 
 ```php
 $chat = app(ChatManager::class);
@@ -759,7 +766,7 @@ $chat = app(ChatManager::class);
 $chat->recordAccessUsing(function (Conversation $conversation, Model $person, string $ability): bool {
     // $ability: RecordAccess::VIEW (open and read), SEND (write; the author joins on writing),
     //           LIST (its entry in the list, the unread counters, socket events),
-    //           NOTIFY (the bell, the toast and its sound, the digest)
+    //           NOTIFY (the bell, the toast and its sound)
 });
 
 // Whom "@" offers in a record conversation beyond its members (only those who may view and write);
@@ -777,17 +784,20 @@ is the check the chat itself uses.
 
 - `ReferenceType::canView($record, ?$user = null)` answers for someone other than the signed-in person (null — the
   signed-in one); record titles in a bell are checked against the recipient. **Upgrade note:** a `visibleUsing()`
-  closure now receives that person as a second argument, `?Model`, which is null for a guest, so type it `?Model` (a
+  closure now receives `$person` as a second argument, `?Model`: the given user, else the signed-in user, null for a guest, so type it `?Model` (a
   one-argument closure keeps working).
 - `ChatUsers::actingAs($user, fn () => …)` runs the callback with `$user` signed in on the guard Filament reads
   (`Filament::auth()`), so a resource's `canView()` answers for that person in a queue or console; the previous person
   is put back, also on a throw. Nothing touches the session. When `$user` is already that guard's user the callback
-  just runs; a real swap fires Laravel's `Authenticated` event on a session guard (on the swap and on the restore).
+  just runs. A real swap fires Laravel's `Authenticated` event on a session guard, on the swap and, when there was a
+  previous user, on the restore (a guest is restored with `forgetUser()`, no event); token and request guards fire
+  nothing. In practice your own `Authenticated` listeners (last-login stamps and the like) run while titles are
+  checked for another person.
 - `ChatManager::withPanel($panelId, fn)` and `forConversation($conversation, ?$recipient)`: see
   [Several panels](#several-panels). `Chat::urlFor($conversation, ?$recipient)` builds the link.
 - `ConversationRepository::draftForSubject()` / `createForSubject()` give a record's draft and its stored conversation.
 
-Two more seams on the window ([Your own window](#your-own-window)):
+More seams on the window ([Your own window](#your-own-window)):
 
 | Method | Default | Use |
 |---|---|---|

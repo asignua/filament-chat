@@ -121,20 +121,20 @@ user which — a new policy changes the resource's own authorisation.
 
 ## Upgrading to 1.12 — several panels, record conversations
 
-- Free = **one chat panel**: a second panel registering the plugin is ignored with a log warning unless Chat Pro
+- Free = **one chat panel**: the first registered keeps it, a later panel registering the plugin is ignored with a log warning unless Chat Pro
   (`allowMultiplePanels()`) is installed. Settings are per panel; `config('filament-chat.*')` no longer mirrors the
   plugin setters — read `ChatConfig`. `ChatManager` properties (`$hooks`, `$references`, `$plugin` …) are deprecated
   proxies to the current panel (kept for 1.12/1.13) — use `->state()` / `->for($panelId)`.
 - Links: `Chat::urlFor($conversation, $recipient)` picks the current chat panel if the recipient may chat there, else
   `panels.home` order (config `panels.home` = panel ids).
-- Two optional migrations (single-panel hosts need neither): `add_panel_to_filament_chat_conversations` (panel scope,
-  Pro) and `add_subject_to_filament_chat_conversations` (record conversations, Pro); checks
+- Two optional migrations of this package (single-panel hosts need neither; Chat Pro uses them):
+  `add_panel_to_filament_chat_conversations` (panel scope) and `add_subject_to_filament_chat_conversations` (record conversations); checks
   `ChatConfig::panelsAvailable()` / `subjectsAvailable()`. Publish with `vendor:publish --tag=filament-chat-migrations`, then migrate.
 - Record conversations (one per record, Pro) work in free as a group titled by the record (via references; "No access"
   to those who may not view it); participants can read and write.
 - Seams: `ChatManager::recordAccessUsing()` (`RecordAccess::VIEW/SEND/LIST/NOTIFY`), `mentionablesUsing()`,
   window `draftConversation()` / `persistDraft()` / `mentionsRemote()`, `ReferenceType::canView($record, ?$user)`,
-  `ChatUsers::actingAs()` (a real swap fires `Authenticated`). `visibleUsing` closures get the user (`?Model`) as a 2nd argument.
+  `ChatUsers::actingAs()` (a real swap fires `Authenticated` on a session guard, so host listeners run). `visibleUsing` closures get the user (`?Model`) as a 2nd argument.
 
 ## Real-time
 
