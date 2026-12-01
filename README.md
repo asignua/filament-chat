@@ -27,6 +27,8 @@ Works with or without a websocket server: turn real-time on with one environment
 - [Notifications](#notifications)
 - [Translations](#translations) — your language, your own wording
 - [Upgrading to 1.11](#upgrading-to-111) — UUID / ULID keys, mute (earlier upgrades below it)
+- [Several panels](#several-panels) — one panel in the free chat, several with Chat Pro; `panels.home`
+- [Record conversations](#record-conversations) — one conversation per record (Chat Pro)
 - [Customising](#customising) — own models, audit trail, events
 - [Extending](#extending) — your own window, render hooks, protected methods, the `MessageSent` event
 - [Integration notes](#integration-notes) — custom themes, panels built by a package, several panels
@@ -45,6 +47,8 @@ Works with or without a websocket server: turn real-time on with one environment
 | Presence: green "online" dot and "last seen", real time or polling | ✓ | ✓ |
 | **Multi-tenancy**: separate chats per Filament tenant (or your own tenancy) | ✓ | ✓ |
 | RTL, dark mode, 47 languages | ✓ | ✓ |
+| **Several panels**: the chat on more than one Filament panel, each with its own settings | | ✓ |
+| **One conversation per record**: a record's own chat with who may see the record (free: participants can read one) | | ✓ |
 | File attachments: drag & drop, paperclip, **paste a screenshot** from the clipboard | | ✓ |
 | Image lightbox, one-click file download | | ✓ |
 | Delete your own messages | | ✓ |
@@ -487,6 +491,30 @@ php artisan vendor:publish --tag=filament-chat-translations
 Translated the chat into your language? A pull request with `resources/lang/{locale}/chat.php` is
 very welcome.
 
+## Upgrading to 1.12
+
+Nothing is required: a host with one panel and no record conversations works as before. 1.12 adds two optional
+migrations, see [Several panels](#several-panels):
+
+- `add_panel_to_filament_chat_conversations` (needed only for an add-on that scopes conversations by panel);
+- `add_subject_to_filament_chat_conversations` (needed only for record conversations).
+
+```bash
+php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you already have are kept
+php artisan migrate
+```
+
+What to check:
+
+- `config('filament-chat.*')` no longer reflects the plugin's setters (`->users()`, `->color()`, `->slug()` …): read
+  `ChatConfig` (or `ChatManager::state()`) instead.
+- The `ChatManager` properties (`$plugin`, `$hooks`, `$references`, `$userNameUsing` …) are deprecated; they still work
+  as proxies to the current panel until 2.0.
+- `->visibleUsing()` closures on a `ReferenceType` are now called with the person as a second argument (`?Model`,
+  null for a guest). A one-parameter closure is fine; a second parameter typed `Model` (not nullable) fails for a guest.
+- A second panel registering the plugin is ignored with a logged warning (it never was supported); Chat Pro lifts it.
+- Code that built a link with `Chat::urlFor($conversation)` can pass the recipient: `Chat::urlFor($conversation, $recipient)`.
+
 ## Upgrading to 1.11
 
 1.11 adds two migrations:
@@ -556,6 +584,70 @@ Schema::table('chat_messages', function (Blueprint $table): void {
 
 Avatars and the "New messages" line need no migration. Don't want avatars or replies? Switch them off
 (`features.avatars`, `features.replies`) — stored quotes stay visible either way.
+
+## Several panels
+
+Each panel keeps its own chat settings: `FilamentChatPlugin::make()->users(...)->references(...)->renderHook(...)`,
+the colour, the slug, the avatar and name closures, tenancy and the hooks belong to the panel they were set on
+(read them through `ChatConfig`). `FilamentChatPlugin::register()` no longer writes into `config('filament-chat.*')`;
+the config file stays the defaults, and is what code without any registered panel reads.
+
+**The free chat is one panel.** If a second panel registers the plugin, it is ignored and one warning is logged
+(`filament-chat: the chat is already on panel "admin"; registering it on "volunteer" is ignored (one panel without Chat Pro)`).
+An add-on such as [Chat Pro](https://github.com/asignua/filament-chat-pro-docs) lifts the rule (it calls
+`app(ChatManager::class)->allowMultiplePanels()`), and then every panel with the plugin has its own users, references,
+hooks and tenancy. A host with one panel changes nothing and needs no migration.
+
+**Which panel a link opens.** A link built where there is a person but no request (a bell notification, a mail, the
+digest) is `Chat::urlFor($conversation, $recipient)`. It opens the chat panel the code is running in, when the
+recipient may chat there; otherwise the first panel of `panels.home` the recipient may chat in and access; the panels
+not listed follow in registration order. Without a recipient it is the first home panel.
+
+```php
+// config/filament-chat.php
+'panels' => ['home' => ['admin', 'volunteer']],
+```
+
+Code running outside a panel (a queue job, the console) can do a piece of work as a panel with
+`app(ChatManager::class)->withPanel('volunteer', fn () => …)`; `forConversation($conversation, $recipient)` returns the
+panel a conversation opens in.
+
+**Two optional migrations** (new in 1.12). A host with one panel needs neither:
+
+| Migration | Adds | Enables |
+|---|---|---|
+| `add_panel_to_filament_chat_conversations` | nullable `panel_id` | an add-on keeping each panel's conversations to that panel (`scopeConversationsByPanel()`); a conversation with no panel is seen in every panel, as every row was before |
+| `add_subject_to_filament_chat_conversations` | nullable `subject_type`, `subject_id`, `subject_key` (unique) | record conversations (below) |
+
+```bash
+php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you already have are kept
+php artisan migrate
+```
+
+Both are checked once per request: `ChatConfig::panelsAvailable()` and `ChatConfig::subjectsAvailable()`. Without
+them nothing changes; without the subject columns, creating a record conversation throws.
+
+**Broadcasting.** The private channels (`filament-chat.user.{key}`, the tenant one) are authorised against every chat
+panel's guard, so a person signed in on any chat panel can listen.
+
+**Deprecated.** The `ChatManager` properties `$plugin`, `$panelId`, `$references`, `$hooks`, `$modifyUsersQueryUsing`,
+`$userNameUsing`, `$avatarUsing`, `$hidePresenceUsing`, `$resolveTenantUsing`, `$tenantUsersUsing` and
+`$authorizeTenantChannelUsing` still work in 1.12 and 1.13 as proxies to the current panel (the first chat panel when
+none is current); read and write `app(ChatManager::class)->state()` (a `PanelChat`) or `->for($panelId)` instead.
+They are removed no earlier than 2.0.
+
+## Record conversations
+
+A **record conversation** is the chat of one record (one per record, tenant and panel): everyone who may see the
+record talks in it, instead of in a group someone has to keep up to date. It is created, listed and decided by
+[Chat Pro](https://github.com/asignua/filament-chat-pro-docs); the free package ships the type and the seams, and needs
+the `add_subject_to_filament_chat_conversations` migration for it.
+
+Without Pro the free chat treats one as a group whose title comes from the record: **its participants can read and
+write in it**, it is listed with the record type's icon, and its title is the record's title via the
+[references](#record-references) (`ReferenceType::title()`), shown only to someone who may view the record
+(`ReferenceType::canView()`); anyone else sees "No access", a deleted record "Record deleted". Nobody is added by
+being able to see the record: without an add-on only participants see it.
 
 ## Customising
 
@@ -656,6 +748,54 @@ The message model comes from `models.message`; a subclass with `SoftDeletes` wor
 none). A soft-deleted message is not counted as unread. The `MessageRepository` reads take an optional
 trailing `?Closure $scope` — that is how `modifyMessagesQuery()` reaches them.
 
+### Record access, mentions and panels
+
+For add-ons (Chat Pro registers these); all installation-wide, none changes the stock chat.
+
+```php
+$chat = app(ChatManager::class);
+
+// Who may do what in a record conversation. Without a resolver: participants only, as in a group.
+$chat->recordAccessUsing(function (Conversation $conversation, Model $person, string $ability): bool {
+    // $ability: RecordAccess::VIEW (open and read), SEND (write; the author joins on writing),
+    //           LIST (its entry in the list, the unread counters, socket events),
+    //           NOTIFY (the bell, the toast and its sound, the digest)
+});
+
+// Whom "@" offers in a record conversation beyond its members (only those who may view and write);
+// one who is mentioned joins. Without a resolver: the members.
+$chat->mentionablesUsing(fn (Conversation $conversation, Model $author, string $term, int $limit): iterable => …);
+
+$chat->scopeConversationsByPanel();   // each panel sees the conversations stamped with it (needs the panel migration)
+$chat->allowMultiplePanels();         // lift the one-panel rule; call it before the panels are built
+```
+
+The resolver is asked for any person, a recipient too, so it must not assume the current panel or the signed-in user;
+answers are never cached. A conversation the person may not list is left out of the list and the counters, and a
+person who may not be notified gets no bell and no socket event. `RecordAccess::allows($conversation, $user, $ability)`
+is the check the chat itself uses.
+
+- `ReferenceType::canView($record, ?$user = null)` answers for someone other than the signed-in person (null — the
+  signed-in one); record titles in a bell are checked against the recipient. **Upgrade note:** a `visibleUsing()`
+  closure now receives that person as a second argument, `?Model`, which is null for a guest, so type it `?Model` (a
+  one-argument closure keeps working).
+- `ChatUsers::actingAs($user, fn () => …)` runs the callback with `$user` signed in on the guard Filament reads
+  (`Filament::auth()`), so a resource's `canView()` answers for that person in a queue or console; the previous person
+  is put back, also on a throw. Nothing touches the session. When `$user` is already that guard's user the callback
+  just runs; a real swap fires Laravel's `Authenticated` event on a session guard (on the swap and on the restore).
+- `ChatManager::withPanel($panelId, fn)` and `forConversation($conversation, ?$recipient)`: see
+  [Several panels](#several-panels). `Chat::urlFor($conversation, ?$recipient)` builds the link.
+- `ConversationRepository::draftForSubject()` / `createForSubject()` give a record's draft and its stored conversation.
+
+Two more seams on the window ([Your own window](#your-own-window)):
+
+| Method | Default | Use |
+|---|---|---|
+| `draftConversation(): ?Conversation` | `null` | the conversation shown while none is open, typically a record's, not stored yet; shown only if the person may view it |
+| `persistDraft(Conversation $draft, Model $author): Conversation` | throws | stores the draft when its first message is sent (inside the message's transaction) and returns the stored one |
+| `mentionsRemote(Conversation $conversation): bool` | a record conversation decided by a resolver, with a mentionables resolver | look "@" up as one types (`searchMentions()`) instead of sending the people with the page |
+| `mentionCandidates(Conversation $conversation, Model $me, string $term): array` | the members, or the mentionables | whom "@" offers |
+
 ### Render hooks
 
 ```php
@@ -729,8 +869,7 @@ Whispers (client events) need them enabled on the socket server. Put the script 
   });
   ```
 
-- **Several panels.** Register the plugin (and any add-on such as Chat Pro) on **one** panel only. Notification links, the
-  private channel and add-on routes (attachment downloads) all assume a single chat panel; a second one is not supported.
+- **Several panels.** The free chat lives on **one** panel; see [Several panels](#several-panels).
 - **Users of another panel** (customers in a client cabinet): narrow `->users()` to the people of
   the chat's panel.
 - **Search** uses `LIKE`: case-insensitive on MySQL/MariaDB and PostgreSQL; on SQLite for ASCII only.
