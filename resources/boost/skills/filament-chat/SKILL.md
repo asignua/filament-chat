@@ -125,8 +125,9 @@ user which — a new policy changes the resource's own authorisation.
   (`allowMultiplePanels()`) is installed. Settings are per panel; `config('filament-chat.*')` no longer mirrors the
   plugin setters — read `ChatConfig`. `ChatManager` properties (`$hooks`, `$references`, `$plugin` …) are deprecated
   proxies to the current panel (kept for 1.12/1.13) — use `->state()` / `->for($panelId)`.
-- Links: `Chat::urlFor($conversation, $recipient)` picks the current chat panel if the recipient may chat there, else
-  `panels.home` order (config `panels.home` = panel ids).
+- Links: `Chat::urlFor($conversation, $recipient)` picks the current chat panel if the recipient may chat there and can access it, else
+  the first fitting `panels.home` panel (config `panels.home` = panel ids), else the first home panel; a panel-scoped
+  conversation always opens in its own panel.
 - Two optional migrations of this package (single-panel hosts need neither; Chat Pro uses them):
   `add_panel_to_filament_chat_conversations` (panel scope) and `add_subject_to_filament_chat_conversations` (record conversations); checks
   `ChatConfig::panelsAvailable()` / `subjectsAvailable()`. Publish with `vendor:publish --tag=filament-chat-migrations`, then migrate.
