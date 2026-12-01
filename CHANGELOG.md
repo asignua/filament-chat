@@ -2,6 +2,13 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.13.1 - 2026-12-01
+
+- Fixed: two first messages into a record conversation at once (MySQL, PostgreSQL): the sender who committed last was never rung about the other's message, because each read the members before the other's join had committed. Sends into a record conversation now lock its row before joining (`ConversationRepository::lockForWriting()`), so they take turns; the row was already locked later in the same transaction, so nothing waits longer than before.
+- Fixed: taking a reaction back in a record conversation made someone who had left it a participant again. Only adding a reaction joins.
+- Fixed: `RecordAccess::deniedIds()` is remembered per current panel too, since the add-on judges in the panel the person opens the conversation in.
+- Tests: the group test with a missing member uses a UUID in the UUID mode (PostgreSQL refused the integer).
+
 ## v1.13.0 - 2026-12-01
 
 - New: extension seam `ChatManager::hideReadReceiptsUsing(fn (Model $reader, Model $viewer, Conversation $conversation): bool)` for add-ons (Chat Pro). A reader it hides from a viewer is not counted in that viewer's read status: no ✓✓ and no name in the hint (in a group the others decide "read by all"; in a direct conversation the message stays "sent"), and the viewer gets no socket event of that read. `ReadStatus::for()` takes the viewer and the conversation as optional third and fourth arguments. The stock chat sets no rule; nothing changes without an add-on.

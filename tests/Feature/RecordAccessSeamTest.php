@@ -17,6 +17,7 @@ use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Tests\TestCase;
+use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -377,6 +378,55 @@ class RecordAccessSeamTest extends TestCase
         // A join or a leave is read anew.
         app(ChatService::class)->leave($this->c, $this->me);
         $this->assertSame([], RecordAccess::deniedIds($this->me, RecordAccess::LIST));
+    }
+
+    public function test_taking_a_reaction_back_does_not_bring_back_someone_who_left(): void
+    {
+        $reader = $this->user();
+        $this->allowAll($this->me);
+        $this->allowAll($reader);
+        $m = $this->send($this->c, $this->me, 'react to me');
+        app(ChatService::class)->react($this->c, $m, $reader, Reaction::cases()[0]);
+        app(ChatService::class)->leave($this->c, $reader);
+
+        $this->assertNull(app(ChatService::class)->react($this->c, $m, $reader, Reaction::cases()[0]));
+        $this->assertNotContains($reader->getKey(), app(ConversationRepository::class)->activeMemberIds($this->c));
+
+        $this->assertSame(Reaction::cases()[0], app(ChatService::class)->react($this->c, $m, $reader, Reaction::cases()[0]));
+        $this->assertContains($reader->getKey(), app(ConversationRepository::class)->activeMemberIds($this->c), 'reacting again joins');
+    }
+
+    public function test_sends_into_a_record_conversation_lock_its_row_before_joining(): void
+    {
+        $reader = $this->user();
+        $this->allowAll($reader);
+        $conversations = ChatConfig::table('conversations');
+        $participants = ChatConfig::table('participants');
+        $log = [];
+        DB::listen(function (QueryExecuted $query) use (&$log, $conversations, $participants): void {
+            if (preg_match('/^(select|insert into|update) .*?"('.$conversations.'|'.$participants.')"/', $query->sql, $m) === 1) {
+                $log[] = $m[1].' '.$m[2];
+            }
+        });
+
+        $this->send($this->c, $reader, 'first');
+
+        $lock = array_search('select '.$conversations, $log, true);
+        $join = array_search('insert into '.$participants, $log, true);
+        $this->assertIsInt($lock);
+        $this->assertIsInt($join);
+        $this->assertLessThan($join, $lock, implode(', ', $log));
+    }
+
+    public function test_denied_ids_are_remembered_per_current_panel(): void
+    {
+        $this->allowAll($this->me);
+        app(ChatManager::class)->recordAccessUsing(fn (Conversation $c, Model $u, string $a): bool => Filament::getCurrentPanel() === null);
+
+        Filament::setCurrentPanel('admin');
+        $this->assertSame([$this->c->id], RecordAccess::deniedIds($this->me, RecordAccess::VIEW));
+        Filament::setCurrentPanel(null);
+        $this->assertSame([], RecordAccess::deniedIds($this->me, RecordAccess::VIEW));
     }
 
     private function allowAll(Model $user): void

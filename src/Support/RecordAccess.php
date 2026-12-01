@@ -6,6 +6,7 @@ namespace Asignua\FilamentChat\Support;
 
 use Asignua\FilamentChat\Enums\ConversationType;
 use Asignua\FilamentChat\Models\Conversation;
+use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
@@ -36,7 +37,7 @@ final class RecordAccess
     /** @var array<string, Model|null> "{morph class}|{key}" → the record (null — gone), for this request */
     private array $subjects = [];
 
-    /** @var array<string, list<int>> "{user class}|{user key}|{ability}" → deniedIds(), for this request */
+    /** @var array<string, list<int>> "{user class}|{user key}|{ability}|{current panel}" → deniedIds(), for this request */
     private array $denied = [];
 
     /**
@@ -97,7 +98,8 @@ final class RecordAccess
         }
 
         $access = app(self::class);
-        $key = $user::class.'|'.Keys::normalize($user->getKey()).'|'.$ability;
+        // The resolver judges in the panel the person opens the conversation in, which depends on the current panel.
+        $key = $user::class.'|'.Keys::normalize($user->getKey()).'|'.$ability.'|'.Filament::getCurrentPanel()?->getId();
 
         return $access->denied[$key] ??= $access->deny($resolver, $user, $ability);
     }

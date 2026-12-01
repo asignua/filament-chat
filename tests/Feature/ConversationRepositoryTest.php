@@ -10,7 +10,9 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Tests\TestCase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Workbench\App\Models\User;
 
 class ConversationRepositoryTest extends TestCase
 {
@@ -95,7 +97,7 @@ class ConversationRepositoryTest extends TestCase
         $active = $this->user();
         $inactive = $this->user(['is_active' => false]);
 
-        $group = $this->repository()->createGroup(new GroupData('Team', [$active->id, $inactive->id, 999]), $me);
+        $group = $this->repository()->createGroup(new GroupData('Team', [$active->id, $inactive->id, User::usesUuidKeys() ? (string) Str::uuid() : 999]), $me);
 
         $this->assertEqualsCanonicalizing([$me->id, $active->id], $this->repository()->activeMemberIds($group));
     }

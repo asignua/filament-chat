@@ -581,6 +581,15 @@ class ConversationRepository
     }
 
     /**
+     * Lock the conversation's row until the transaction commits: writers into it take turns. A no-op on SQLite.
+     */
+    public function lockForWriting(Conversation $conversation): void
+    {
+        $model = ChatConfig::conversationModel();
+        $model::query()->withoutGlobalScopes()->whereKey($conversation->getKey())->lockForUpdate()->first([$conversation->getKeyName()]);
+    }
+
+    /**
      * The conversation rises in the list to its latest message.
      */
     public function touchLastMessage(Conversation $conversation, Message $message): void

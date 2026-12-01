@@ -82,6 +82,10 @@ class ChatService
 
         $message = DB::transaction(function () use ($conversation, $author, $authorId, $joins, $newcomers, $data, $mentions, $replyTo, $inTransaction): Message {
             if ($joins) {
+                // Sends into a record conversation take turns (the row is locked until the commit — touchLastMessage()
+                // locks it anyway, only later): two first messages at once would otherwise each read the members
+                // before the other's join committed, and the one who committed last would never be rung.
+                $this->conversations->lockForWriting($conversation);
                 $this->conversations->join($conversation, $authorId);
             }
 
@@ -401,11 +405,14 @@ class ChatService
         }
 
         $result = DB::transaction(function () use ($conversation, $message, $user, $userId, $joins, $reaction): ?Reaction {
-            if ($joins) {
+            $result = $this->reactions->toggle($message, $user, $reaction);
+
+            // Reacting joins; taking a reaction back does not (someone who left stays out).
+            if ($joins && $result !== null) {
                 $this->conversations->join($conversation, $userId);
             }
 
-            return $this->reactions->toggle($message, $user, $reaction);
+            return $result;
         });
 
         $this->broadcast($conversation, $this->conversations->activeMemberKeys($conversation));
