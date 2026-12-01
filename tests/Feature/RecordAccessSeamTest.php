@@ -99,6 +99,43 @@ class RecordAccessSeamTest extends TestCase
             ->assertDispatched(ChatDock::EVENT_INCOMING, fn (string $name, array $params): bool => $params['muted'] === true);
     }
 
+    public function test_without_a_socket_the_dock_s_news_stays_silent_for_a_conversation_without_notify(): void
+    {
+        config(['filament-chat.realtime.enabled' => false]);
+        $reader = $this->user();
+        $this->allowAll($this->me);
+        $this->allowAll($reader);
+        $this->send($this->c, $reader, 'joined');
+        $this->allowed = array_values(array_diff($this->allowed, ['notify:'.$reader->getKey()]));
+        $this->actingAs($reader);
+        $dock = Livewire::test(ChatDock::class);
+
+        $this->send($this->c, $this->me, 'news');
+        $dock->call('refreshUnread')
+            ->assertSet('unread', 1)
+            ->assertDispatched(ChatDock::EVENT_INCOMING, fn (string $name, array $params): bool => $params['conversation'] === null && $params['muted'] === true);
+
+        $this->send($this->direct($reader, $this->me), $this->me, 'hello');
+        $dock->call('refreshUnread')
+            ->assertSet('unread', 2)
+            ->assertDispatched(ChatDock::EVENT_INCOMING, fn (string $name, array $params): bool => $params['muted'] === false);
+    }
+
+    public function test_without_a_resolver_the_dock_s_poll_runs_no_extra_query(): void
+    {
+        config(['filament-chat.realtime.enabled' => false]);
+        app(ChatManager::class)->recordAccessUsing(null);
+        $other = $this->user();
+        $this->actingAs($this->me);
+        $dock = Livewire::test(ChatDock::class);
+        $this->send($this->direct($this->me, $other), $other, 'hi');
+
+        DB::enableQueryLog();
+        $dock->call('refreshUnread')->assertDispatched(ChatDock::EVENT_INCOMING, fn (string $name, array $params): bool => $params['muted'] === false);
+        $this->assertSame([], array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q): bool => str_contains($q, 'order by "m"."id" desc')), 'no newest-message query');
+        DB::disableQueryLog();
+    }
+
     public function test_a_participant_denied_notify_gets_no_bell_and_no_mention_bell_on_send_or_edit(): void
     {
         $reader = $this->user(['name' => 'Olga']);

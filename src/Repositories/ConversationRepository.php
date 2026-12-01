@@ -485,6 +485,19 @@ class ConversationRepository
     }
 
     /**
+     * The conversation of the newest unread message the total counts ({@see self::unreadTotalFor()}); null — none.
+     */
+    public function newestUnreadConversationFor(Model $user): ?Conversation
+    {
+        $id = $this->unreadQuery($user)
+            ->when(ChatConfig::mute(), fn (QueryBuilder $query): QueryBuilder => $query->whereNull('p.muted_at'))
+            ->orderByDesc('m.id')
+            ->value('m.conversation_id');
+
+        return $id !== null ? $this->query()->whereKey($id)->first() : null;
+    }
+
+    /**
      * Unread in one conversation: asks the record-access resolver about this conversation only — no scan of the
      * person's other record conversations (it runs per recipient on every send).
      */

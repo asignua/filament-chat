@@ -18,6 +18,7 @@ use Asignua\FilamentChat\Support\Tenancy;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -48,7 +49,8 @@ class ChatDock extends Component
      * Browser event: a new message from someone else — `{conversation, message, open, muted}`; `open` — that conversation is
      * on the screen (the browser alone knows whether the tab is visible), `muted` — the person muted it, or an add-on does
      * not let them be notified about it (stay silent).
-     * Without a socket: the counter grew (muted conversations do not count), `conversation` and `message` empty.
+     * Without a socket: the counter grew (muted conversations do not count), `conversation` and `message` empty; `muted`
+     * — the newest unread message is in a conversation the person is not notified about.
      */
     public const string EVENT_INCOMING = 'filament-chat-incoming';
 
@@ -182,8 +184,8 @@ class ChatDock extends Component
         $this->unread = $user !== null ? app(ConversationRepository::class)->unreadTotalFor($user) : 0;
 
         // Without a socket the poll is the only news: a grown counter is a new message (the socket announces its own).
-        if ($this->counted && $this->unread > $previous && !ChatConfig::realtime()) {
-            $this->dispatch(self::EVENT_INCOMING, conversation: null, message: null, open: false, muted: false);
+        if ($user !== null && $this->counted && $this->unread > $previous && !ChatConfig::realtime()) {
+            $this->dispatch(self::EVENT_INCOMING, conversation: null, message: null, open: false, muted: $this->notNotified($user));
         }
 
         $this->counted = true;
@@ -191,5 +193,23 @@ class ChatDock extends Component
         return view('filament-chat::livewire.chat-dock', [
             'polling' => ChatConfig::badgePolling(),
         ]);
+    }
+
+    /**
+     * The poll's news stays silent when the newest unread message the counter counts is in a conversation an add-on
+     * does not let the person be notified about (the counter still counts what they may list). No query without a
+     * resolver.
+     */
+    private function notNotified(Model $user): bool
+    {
+        if (app(ChatManager::class)->recordAccessResolver() === null) {
+            return false;
+        }
+
+        $conversation = app(ConversationRepository::class)->newestUnreadConversationFor($user);
+
+        return $conversation !== null
+            && RecordAccess::decides($conversation)
+            && !RecordAccess::allows($conversation, $user, RecordAccess::NOTIFY);
     }
 }
