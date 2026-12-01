@@ -119,7 +119,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     /** The line is shown only if the first unread message fits into this many pages. */
     private const int UNREAD_MAX_PAGES = 5;
 
-    /** ulid of the open conversation. */
+    /** ulid of the open conversation. Changes on the server only (open(), back(), the address — {@see navigateTo()}). */
+    #[Locked]
     public ?string $conversation = null;
 
     /**

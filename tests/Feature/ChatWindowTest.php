@@ -59,6 +59,17 @@ class ChatWindowTest extends TestCase
             ->assertSet('address', null);
     }
 
+    public function test_the_open_conversation_cannot_be_set_from_the_browser(): void
+    {
+        $me = $this->user();
+        $conversation = $this->direct($me, $this->user());
+        $this->actingAs($me);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(ChatWindow::class)->set('conversation', $conversation->ulid);
+    }
+
     public function test_the_slide_over_keeps_nothing_in_the_address(): void
     {
         $me = $this->user();

@@ -129,7 +129,7 @@ class WindowRecordSeamsTest extends TestCase
         $this->assertSame($c->ulid, $window->get('conversation'));
         $this->assertSame([], $window->instance()->searchMentions('M'));
         $this->actingAs($this->petro);
-        $this->assertSame([], Livewire::test(ChatWindow::class)->set('conversation', $c->ulid)->instance()->searchMentions('M'));
+        $this->assertSame([], Livewire::test(ChatWindow::class)->call('open', $c->ulid)->instance()->searchMentions('M'));
     }
 
     public function test_free_keeps_only_viewers_even_when_the_resolver_returns_others(): void
