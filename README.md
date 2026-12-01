@@ -48,8 +48,8 @@ Works with or without a websocket server: turn real-time on with one environment
 | Presence: green "online" dot and "last seen", real time or polling | ✓ | ✓ |
 | **Multi-tenancy**: separate chats per Filament tenant (or your own tenancy) | ✓ | ✓ |
 | RTL, dark mode, 47 languages | ✓ | ✓ |
-| **Several panels**: the chat on more than one Filament panel, each with its own settings | | ✓ |
-| **One conversation per record**: a record's own chat with who may see the record (free: participants can read one) | | ✓ |
+| Several chat panels (each with its own people, references and tenancy), shared or per-panel conversations | one panel | ✓ |
+| Record conversations: one discussion per record for everyone who may see it, from a button on the record page | | ✓ |
 | File attachments: drag & drop, paperclip, **paste a screenshot** from the clipboard | | ✓ |
 | Image lightbox, one-click file download | | ✓ |
 | Delete your own messages | | ✓ |
