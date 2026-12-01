@@ -8,6 +8,7 @@ use Asignua\FilamentChat\Data\GroupData;
 use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Enums\Reaction;
 use Asignua\FilamentChat\Events\ChatUpdated;
+use Asignua\FilamentChat\Events\MessageEdited;
 use Asignua\FilamentChat\Events\MessageSent;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
@@ -115,6 +116,8 @@ class ChatService
         );
 
         if (ChatConfig::databaseNotifications()) {
+            $this->notifyAlso($conversation, $message, $author, $members);
+
             // Only those an add-on lets be notified about a record conversation (a mention included).
             $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
             // Someone detached from the tenant since is still a member of the conversation, but gets no text of it.
@@ -142,6 +145,52 @@ class ChatService
     }
 
     /**
+     * People beyond the members an add-on rings about a message in a record conversation
+     * ({@see ChatManager::alsoNotifyUsing()}): never the author or a current member (they have their own rule), only
+     * those {@see RecordAccess} lets be notified and of the conversation's tenant — rung about every message they are
+     * returned for, without joining.
+     *
+     * @param Collection<int, Model> $members the active members
+     */
+    private function notifyAlso(Conversation $conversation, Message $message, Model $author, Collection $members): void
+    {
+        $resolver = app(ChatManager::class)->alsoNotifyResolver();
+
+        if ($resolver === null || !RecordAccess::decides($conversation)) {
+            return;
+        }
+
+        $taken = [ChatUsers::broadcastKey($author) => true];
+
+        foreach ($members as $member) {
+            $taken[ChatUsers::broadcastKey($member)] = true;
+        }
+
+        $people = new Collection;
+
+        foreach ($resolver($conversation, $message, $members) as $person) {
+            if ($person instanceof Model && !isset($taken[$key = ChatUsers::broadcastKey($person)])) {
+                $taken[$key] = true;
+                $people->push($person);
+            }
+        }
+
+        $people = RecordAccess::filter($conversation, $people, RecordAccess::NOTIFY);
+
+        if ($people->isEmpty()) {
+            return;
+        }
+
+        $belonging = Tenancy::belonging($conversation, array_values($people->map(fn (Model $person): int|string => $person->getKey())->all()));
+
+        foreach ($people as $person) {
+            if (Keys::in($person->getKey(), $belonging) && method_exists($person, 'notify')) {
+                $person->notify(new NewMessageNotification($conversation, $message));
+            }
+        }
+    }
+
+    /**
      * The author edits the text (MessagePolicy::update decides whether they
      * still may). People newly mentioned by the edit are notified.
      */
@@ -154,6 +203,7 @@ class ChatService
         $this->ensureInTenant($conversation);
 
         $before = $message->mentionIds();
+        $previousBody = (string) $message->body;
         $mentions = $this->mentionsIn($conversation, $user, $body);
 
         $added = array_values(array_filter($mentions, fn (int|string $id): bool => !Keys::in($id, $before)));
@@ -179,6 +229,8 @@ class ChatService
                 }
             }
         }
+
+        DB::afterCommit(static fn () => MessageEdited::dispatch($message, $user, $previousBody));
 
         return $message;
     }

@@ -31,7 +31,7 @@ Works with or without a websocket server: turn real-time on with one environment
 - [Several panels](#several-panels) — one panel in the free chat, several with Chat Pro; `panels.home`
 - [Record conversations](#record-conversations) — one conversation per record (Chat Pro)
 - [Customising](#customising) — own models, audit trail, events
-- [Extending](#extending) — your own window, render hooks, protected methods, the `MessageSent` event
+- [Extending](#extending) — your own window, render hooks, protected methods, the `MessageSent` / `MessageEdited` events
 - [Integration notes](#integration-notes) — custom themes, panels built by a package, several panels
 - [Troubleshooting](#troubleshooting)
 - [AI agents](#ai-agents)
@@ -51,6 +51,7 @@ Works with or without a websocket server: turn real-time on with one environment
 | Several chat panels (each with its own people, references and tenancy), shared or per-panel conversations | one panel | ✓ |
 | Record conversations: one discussion per record for everyone who may see it, from a button on the record page; read-only for whom you choose, or not opened in a panel | | ✓ |
 | Hide read receipts from some people (who sees that whom has read) | | ✓ |
+| Moderation: ring moderators about record discussions, send limits, audit events for deletions | | ✓ |
 | File attachments: drag & drop, paperclip, **paste a screenshot** from the clipboard | | ✓ |
 | Image lightbox, one-click file download | | ✓ |
 | Delete your own messages | | ✓ |
@@ -703,6 +704,7 @@ member names) for membership, which lives in a pivot the model diff cannot see.
 | `Asignua\FilamentChat\Events\ChatUpdated` | anything changed in a conversation — broadcast to members |
 | `Asignua\FilamentChat\Events\GroupMembersChanged` | a group was created, its members changed, someone left |
 | `Asignua\FilamentChat\Events\MessageSent` | a message was stored by `ChatService::send()` (`$message`) — a plain event, dispatched after the commit |
+| `Asignua\FilamentChat\Events\MessageEdited` | a message's text was changed by `ChatService::edit()` (`$message`, `$editor`, `$previousBody`) — after the commit; for audit logs |
 
 ### Writing from your code
 
@@ -789,6 +791,10 @@ $chat->recordAccessUsing(function (Conversation $conversation, Model $person, st
 // Whom "@" offers in a record conversation beyond its members (only those who may view and write);
 // one who is mentioned joins. Without a resolver: the members.
 $chat->mentionablesUsing(fn (Conversation $conversation, Model $author, string $term, int $limit): iterable => …);
+
+// Ring people beyond the members about a message in a record conversation (only those it lets be notified, never the
+// author or a member; every message they are returned for, without joining). Without a resolver: the members only.
+$chat->alsoNotifyUsing(fn (Conversation $conversation, Message $message, Collection $members): iterable => …);
 
 // Hide some readers' read status from some people: true keeps $viewer from seeing that $reader read their messages
 // (no ✓✓, no name in the hint, no socket event); a hidden reader is not counted. Without a rule everyone's shows.

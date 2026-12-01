@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.14.0 - 2026-12-01
+
+- New: the `MessageEdited` event (`$message`, `$editor`, `$previousBody`), dispatched by `ChatService::edit()` after the commit — for audit logs.
+- New: extension seam `ChatManager::alsoNotifyUsing(fn (Conversation $conversation, Message $message, Collection $members): iterable)` for add-ons (Chat Pro): people beyond the members to ring about a message in a record conversation. The chat keeps only those `RecordAccess` lets be notified and of the conversation's tenant, never the author or a member; they get the bell for every message they are returned for, and do not join. The stock chat sets none.
+
 ## v1.13.1 - 2026-12-01
 
 - Fixed: two first messages into a record conversation at once (MySQL, PostgreSQL): the sender who committed last was never rung about the other's message, because each read the members before the other's join had committed. Sends into a record conversation now lock its row before joining (`ConversationRepository::lockForWriting()`), so they take turns; the row was already locked later in the same transaction, so nothing waits longer than before.

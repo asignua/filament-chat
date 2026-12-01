@@ -6,6 +6,7 @@ namespace Asignua\FilamentChat\Support;
 
 use Asignua\FilamentChat\FilamentChatPlugin;
 use Asignua\FilamentChat\Models\Conversation;
+use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Support\References\ReferenceRegistry;
 use Closure;
 use Filament\Facades\Filament;
@@ -13,6 +14,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use LogicException;
 
@@ -88,6 +90,9 @@ final class ChatManager
 
     /** @var (Closure(Model, Model, Conversation): bool)|null */
     private ?Closure $hideReadReceipts = null;
+
+    /** @var (Closure(Conversation, Message, Collection<int, Model>): iterable<mixed>)|null whatever the host's closure returns */
+    private ?Closure $alsoNotify = null;
 
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
@@ -223,6 +228,28 @@ final class ChatManager
     public function hideReadReceiptsUsing(?Closure $hide): void
     {
         $this->hideReadReceipts = $hide;
+    }
+
+    /**
+     * An add-on (Chat Pro) rings people beyond the members about a message in a record conversation — the closure gets
+     * the conversation, the message and its active members, and returns whom else to notify (moderators while nobody
+     * of theirs is in yet, say). The chat keeps only those {@see RecordAccess} lets be notified and of the
+     * conversation's tenant, never the author or a member; they get the bell for every message they are returned for,
+     * and do not join. Asked after the message is stored, once per message. Null — the members only. Installation-wide.
+     *
+     * @param (Closure(Conversation $conversation, Message $message, Collection<int, Model> $members): iterable<Model>)|null $resolver
+     */
+    public function alsoNotifyUsing(?Closure $resolver): void
+    {
+        $this->alsoNotify = $resolver;
+    }
+
+    /**
+     * @return (Closure(Conversation, Message, Collection<int, Model>): iterable<mixed>)|null
+     */
+    public function alsoNotifyResolver(): ?Closure
+    {
+        return $this->alsoNotify;
     }
 
     /**
