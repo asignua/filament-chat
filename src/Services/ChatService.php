@@ -289,9 +289,14 @@ class ChatService
             if ($authors !== []) {
                 $model = ChatConfig::userModel();
 
-                // Authors an add-on no longer lets see the record conversation hear nothing of it.
+                $manager = app(ChatManager::class);
+
+                // Authors an add-on no longer lets see the record conversation, or hides this reader's reads from,
+                // hear nothing of it.
                 foreach (RecordAccess::filter($conversation, $model::query()->whereKey($authors)->get()->values(), RecordAccess::LIST) as $author) {
-                    $keys[] = ChatUsers::broadcastKey($author);
+                    if (!$manager->readReceiptHidden($user, $author, $conversation)) {
+                        $keys[] = ChatUsers::broadcastKey($author);
+                    }
                 }
             }
         }

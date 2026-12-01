@@ -86,6 +86,9 @@ final class ChatManager
     /** @var (Closure(Conversation, Model, string, int): iterable<Model>)|null whom "@" offers in a record conversation */
     private ?Closure $mentionables = null;
 
+    /** @var (Closure(Model, Model, Conversation): bool)|null */
+    private ?Closure $hideReadReceipts = null;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -206,6 +209,28 @@ final class ChatManager
     public function mentionablesResolver(): ?Closure
     {
         return $this->mentionables;
+    }
+
+    /**
+     * An add-on (Chat Pro) hides some readers' read status from some people — the closure gets the reader, the person
+     * looking (an author of the messages read) and the conversation; true keeps that reader out of what the person sees:
+     * the ✓✓ and its hint ({@see ReadStatus}) and the socket event of the read. A hidden reader is not counted: in a
+     * group the others decide "read by all", in a direct conversation the message stays "sent". Asked per reader on
+     * every render and per author on every read, so keep it cheap. Null — everyone's read status shows. Installation-wide.
+     *
+     * @param (Closure(Model $reader, Model $viewer, Conversation $conversation): bool)|null $hide
+     */
+    public function hideReadReceiptsUsing(?Closure $hide): void
+    {
+        $this->hideReadReceipts = $hide;
+    }
+
+    /**
+     * Whether the reader's read status is hidden from the viewer in the conversation ({@see hideReadReceiptsUsing()}).
+     */
+    public function readReceiptHidden(Model $reader, Model $viewer, Conversation $conversation): bool
+    {
+        return $this->hideReadReceipts !== null && (bool) ($this->hideReadReceipts)($reader, $viewer, $conversation);
     }
 
     public function multiplePanelsAllowed(): bool

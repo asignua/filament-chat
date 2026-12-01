@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.13.0 - 2026-12-01
+
+- New: extension seam `ChatManager::hideReadReceiptsUsing(fn (Model $reader, Model $viewer, Conversation $conversation): bool)` for add-ons (Chat Pro). A reader it hides from a viewer is not counted in that viewer's read status: no ✓✓ and no name in the hint (in a group the others decide "read by all"; in a direct conversation the message stays "sent"), and the viewer gets no socket event of that read. `ReadStatus::for()` takes the viewer and the conversation as optional third and fourth arguments. The stock chat sets no rule; nothing changes without an add-on.
+
 ## v1.12.0 - 2026-12-01
 
 - New: several panels, as a foundation for Chat Pro. The chat's settings (users, references, hooks, colour, slug, avatar and name closures, tenancy) are kept per panel (`PanelChat`, `ChatManager::state()` / `for()` / `withPanel()`); `FilamentChatPlugin::register()` no longer writes into `config('filament-chat.*')`. The free chat stays on one panel: the first registered keeps it and a later one is ignored with a logged warning unless an add-on calls `ChatManager::allowMultiplePanels()` (Chat Pro does).

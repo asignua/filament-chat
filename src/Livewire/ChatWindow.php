@@ -1084,7 +1084,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
                 && app(MessageRepository::class)->hasOlderThan($current, $messages->first()->id, $this->messageScope()),
             // Read pointers come from the participants already loaded, once per render.
             'readStatus' => ChatConfig::readReceipts() && $current !== null && $user !== null
-                ? ReadStatus::for($current->participants, $user->getKey())
+                ? ReadStatus::for($current->participants, $user->getKey(), $user, $current)
                 : null,
             'reactions' => app(ReactionRepository::class)->forMessages(
                 array_values($messages->map(fn (Message $message): int => $message->id)->all()),

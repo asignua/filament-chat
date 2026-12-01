@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Support;
 
+use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Participant;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Read status of one's OWN message: ✓ sent, ✓✓ read. Direct — the other
@@ -12,6 +14,9 @@ use Asignua\FilamentChat\Models\Participant;
  *
  * No extra queries: the rule sits on the `last_read_message_id` pointers the
  * chat window has already loaded with the participants.
+ *
+ * Given the viewer and the conversation, readers an add-on hides from the viewer
+ * ({@see ChatManager::hideReadReceiptsUsing()}) are not counted.
  */
 final readonly class ReadStatus
 {
@@ -27,13 +32,18 @@ final readonly class ReadStatus
     /**
      * @param iterable<Participant> $participants with `user` loaded
      */
-    public static function for(iterable $participants, int|string $authorId): self
+    public static function for(iterable $participants, int|string $authorId, ?Model $viewer = null, ?Conversation $conversation = null): self
     {
         $pointers = [];
         $names = [];
+        $manager = $viewer !== null && $conversation !== null ? app(ChatManager::class) : null;
 
         foreach ($participants as $participant) {
             if (Keys::same($participant->user_id, $authorId) || !$participant->isActive()) {
+                continue;
+            }
+
+            if ($manager !== null && $participant->user !== null && $manager->readReceiptHidden($participant->user, $viewer, $conversation)) {
                 continue;
             }
 
