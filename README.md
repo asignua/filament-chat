@@ -52,6 +52,7 @@ Works with or without a websocket server: turn real-time on with one environment
 | Record conversations: one discussion per record for everyone who may see it, from a button on the record page; read-only for whom you choose, or not opened in a panel | | ✓ |
 | Hide read receipts from some people (who sees that whom has read) | | ✓ |
 | Moderation: ring moderators about record discussions, send limits, audit events for deletions | | ✓ |
+| Retention, record discussions following merged or deleted records, a person's data export | | ✓ |
 | File attachments: drag & drop, paperclip, **paste a screenshot** from the clipboard | | ✓ |
 | Image lightbox, one-click file download | | ✓ |
 | Delete your own messages | | ✓ |
