@@ -515,6 +515,13 @@ What to check:
   given user, else the signed-in user, null for a guest). A one-parameter closure is fine; a second parameter typed `Model` (not nullable) fails for a guest.
 - Only the first chat panel keeps the plugin: a later panel registering it is ignored with a logged warning (panel registration order decides; it never was supported). An add-on such as Chat Pro lifts that.
 - Code that built a link with `Chat::urlFor($conversation)` can pass the recipient: `Chat::urlFor($conversation, $recipient)`.
+- `ChatWindow::$conversation` is now `#[Locked]`: it changes on the server only, so browser code that set it
+  (`$wire.conversation = …`, `$wire.$set('conversation', …)`) or a test that writes it with `->set('conversation', …)`
+  now fails. Open a conversation with `open($ulid)` (or the `filament-chat-open` event, `ChatWindow::EVENT_OPEN`); a
+  window subclass that keeps its own state in the address overrides `addressValue()` / `navigateTo()`
+  (see the window seams under [Record access, mentions and panels](#record-access-mentions-and-panels)). The Chat page's `?c=` is now bound to the window's `$address`.
+- Back / Forward on the Chat page now opens the conversation in the address (or the list) properly — before, the
+  address changed but the window kept the old conversation.
 
 ## Upgrading to 1.11
 
