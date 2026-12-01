@@ -122,6 +122,13 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     /** ulid of the open conversation. */
     public ?string $conversation = null;
 
+    /**
+     * The Chat page's address (`?c=`): written by the server before every response ({@see addressValue()}); the
+     * browser writes it on Back / Forward, which navigates there ({@see navigateTo()}). Never trusted: a value is
+     * opened only as any other way in would open it.
+     */
+    public ?string $address = null;
+
     public string $search = '';
 
     public string $body = '';
@@ -199,7 +206,47 @@ class ChatWindow extends Component implements HasActions, HasSchemas
      */
     protected function queryString(): array
     {
-        return $this->compact ? [] : ['conversation' => ['as' => Chat::QUERY_CONVERSATION]];
+        return $this->compact ? [] : ['address' => ['as' => Chat::QUERY_CONVERSATION]];
+    }
+
+    public function dehydrate(): void
+    {
+        $this->address = $this->compact ? null : $this->addressValue();
+    }
+
+    /**
+     * Browser Back / Forward on the Chat page.
+     */
+    public function updatedAddress(?string $value): void
+    {
+        $this->navigateTo($value === '' ? null : $value);
+    }
+
+    /**
+     * Extension seam: what the page address shows for the window's state. Default: the open conversation's ulid.
+     */
+    protected function addressValue(): ?string
+    {
+        return $this->conversation;
+    }
+
+    /**
+     * Extension seam: the address changed in the browser (Back / Forward) — null: back to the list, else open it. A
+     * conversation that does not exist or may not be seen changes nothing.
+     */
+    protected function navigateTo(?string $value): void
+    {
+        if ($value === null) {
+            $this->back();
+
+            return;
+        }
+
+        $record = app(ConversationRepository::class)->findByUlid($value);
+
+        if ($record !== null && Gate::allows('view', $record)) {
+            $this->open($record->ulid);
+        }
     }
 
     /**
@@ -223,8 +270,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     }
 
     /**
-     * @param bool $first the mount: Livewire has already filled $conversation from ?c=,
-     *                    so "a different conversation" cannot be told from the property.
+     * @param bool $first the mount: whatever $conversation holds, it is opened anew.
      */
     private function openConversation(string $conversation, bool $first, bool $scroll = true): void
     {

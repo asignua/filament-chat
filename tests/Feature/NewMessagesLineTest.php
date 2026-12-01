@@ -194,7 +194,7 @@ class NewMessagesLineTest extends TestCase
         $first = $this->send($direct, $olga, 'fresh');
         $this->actingAs($me);
 
-        // The Chat page: Livewire fills $conversation from ?c= before mount() opens it.
+        // The Chat page: ?c= is in the address and handed to mount().
         Livewire::withQueryParams([Chat::QUERY_CONVERSATION => $direct->ulid])
             ->test(ChatWindow::class, ['conversation' => $direct->ulid])
             ->assertSet('unreadMarker', $first->id)

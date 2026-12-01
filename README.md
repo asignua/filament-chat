@@ -799,6 +799,8 @@ More seams on the window ([Your own window](#your-own-window)):
 |---|---|---|
 | `draftConversation(): ?Conversation` | `null` | the conversation shown while none is open, typically a record's, not stored yet; shown only if the person may view it |
 | `persistDraft(Conversation $draft, Model $author): Conversation` | throws | stores the draft when its first message is sent (inside the message's transaction) and returns the stored one |
+| `addressValue(): ?string` | the open conversation's ulid | what the Chat page's address (`?c=`) shows for the window's state |
+| `navigateTo(?string $value): void` | `null` → back to the list; a ulid the person may view → open it; else nothing | Back / Forward in the browser changed the address |
 | `mentionsRemote(Conversation $conversation): bool` | a record conversation decided by a resolver, with a mentionables resolver | look "@" up as one types (`searchMentions()`) instead of sending the people with the page |
 | `mentionCandidates(Conversation $conversation, Model $me, string $term): array` | the members, or the mentionables | whom "@" offers |
 

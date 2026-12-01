@@ -36,6 +36,40 @@ class ChatWindowTest extends TestCase
             ->assertSee('Olga');
     }
 
+    public function test_back_and_forward_in_the_browser_follow_the_address(): void
+    {
+        $me = $this->user();
+        $first = $this->direct($me, $this->user());
+        $second = $this->direct($me, $this->user());
+        $hidden = $this->direct($this->user(), $this->user());
+        $this->actingAs($me);
+
+        Livewire::test(ChatWindow::class, ['conversation' => $first->ulid])
+            ->assertSet('address', $first->ulid)
+            ->set('address', $second->ulid)
+            ->assertSet('conversation', $second->ulid)
+            ->assertDispatched(ChatWindow::EVENT_OPENED, conversation: $second->ulid)
+            ->set('address', $hidden->ulid)          // not theirs: nothing changes, the address is put back
+            ->assertSet('conversation', $second->ulid)
+            ->assertSet('address', $second->ulid)
+            ->set('address', 'no-such-conversation')
+            ->assertSet('conversation', $second->ulid)
+            ->set('address', null)
+            ->assertSet('conversation', null)
+            ->assertSet('address', null);
+    }
+
+    public function test_the_slide_over_keeps_nothing_in_the_address(): void
+    {
+        $me = $this->user();
+        $conversation = $this->direct($me, $this->user());
+        $this->actingAs($me);
+
+        Livewire::test(ChatWindow::class, ['conversation' => $conversation->ulid, 'compact' => true])
+            ->assertSet('conversation', $conversation->ulid)
+            ->assertSet('address', null);
+    }
+
     public function test_reconnect_script_is_rendered_with_realtime(): void
     {
         $me = $this->user();
