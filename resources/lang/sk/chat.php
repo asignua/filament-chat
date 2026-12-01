@@ -19,6 +19,8 @@ return [
     'save_group' => 'Uložiť',
     'leave_group' => 'Opustiť skupinu',
     'leave_group_hint' => 'Doterajšia história vám zostane, ale už tu nebudete môcť písať. Zakladateľ skupiny vás môže pridať späť.',
+    'leave_record' => 'Opustiť diskusiu',
+    'leave_record_hint' => 'Diskusia zmizne z vášho zoznamu chatov a prestane vás upozorňovať. Stále ju môžete otvoriť zo záznamu a znova sa pripojiť tým, že napíšete.',
     'mute' => 'Stlmiť',
     'unmute' => 'Zrušiť stlmenie',
     'muted' => 'Stlmené',

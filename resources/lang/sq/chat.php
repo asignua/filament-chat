@@ -19,6 +19,8 @@ return [
     'save_group' => 'Ruaj',
     'leave_group' => 'Largohu nga grupi',
     'leave_group_hint' => 'Do ta ruani historikun deri tani, por nuk do të mund të shkruani më këtu. Krijuesi i grupit mund t\'ju shtojë përsëri.',
+    'leave_record' => 'Largohu nga diskutimi',
+    'leave_record_hint' => 'Diskutimi do të largohet nga lista juaj e bisedave dhe nuk do t\'ju njoftojë më. Mund ta hapni përsëri nga regjistri dhe t\'i ribashkoheni duke shkruar.',
     'mute' => 'Hiq zërin',
     'unmute' => 'Aktivizo zërin',
     'muted' => 'Pa zë',

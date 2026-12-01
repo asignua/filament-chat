@@ -19,6 +19,8 @@ return [
     'save_group' => 'Shrani',
     'leave_group' => 'Zapusti skupino',
     'leave_group_hint' => 'Dosedanja zgodovina vam bo ostala, vendar tu ne boste mogli več pisati. Ustanovitelj skupine vas lahko znova doda.',
+    'leave_record' => 'Zapusti razpravo',
+    'leave_record_hint' => 'Razprava bo izginila z vašega seznama klepetov in vas ne bo več obveščala. Še vedno jo lahko odprete iz zapisa in se znova pridružite s pisanjem.',
     'mute' => 'Utišaj',
     'unmute' => 'Prekliči utišanje',
     'muted' => 'Utišano',

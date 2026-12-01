@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Tests\Feature;
 
+use Asignua\FilamentChat\Data\GroupData;
 use Asignua\FilamentChat\Enums\ConversationType;
 use Asignua\FilamentChat\Livewire\ChatWindow;
 use Asignua\FilamentChat\Models\Conversation;
@@ -12,6 +13,7 @@ use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Services\ChatService;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Tests\TestCase;
+use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
@@ -69,5 +71,21 @@ class RecordConversationTypeTest extends TestCase
         $note->delete();
         $this->assertSame(__('filament-chat::chat.reference_deleted'), $c->fresh()->titleFor($me));
         $this->assertSame('Record', ConversationType::Record->getLabel());
+    }
+
+    public function test_leaving_a_record_conversation_says_how_to_come_back_not_who_adds_you(): void
+    {
+        $me = $this->user();
+        $c = app(ConversationRepository::class)->createForSubject($this->note('Quarterly report', $me), $me);
+        $group = app(ChatService::class)->createGroup(new GroupData('Team', [$this->user()->getKey()]), $me);
+        $this->actingAs($me);
+
+        $leave = fn (Conversation $conversation): Action => Livewire::test(ChatWindow::class)->call('open', $conversation->ulid)->instance()->getAction('leaveGroup');
+
+        $this->assertSame(__('filament-chat::chat.leave_record'), $leave($c)->getLabel());
+        $this->assertSame(__('filament-chat::chat.leave_record'), $leave($c)->getModalHeading());
+        $this->assertSame(__('filament-chat::chat.leave_record_hint'), $leave($c)->getModalDescription());
+        $this->assertSame(__('filament-chat::chat.leave_group'), $leave($group)->getLabel());
+        $this->assertSame(__('filament-chat::chat.leave_group_hint'), $leave($group)->getModalDescription());
     }
 }

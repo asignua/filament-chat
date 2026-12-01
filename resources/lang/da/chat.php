@@ -19,6 +19,8 @@ return [
     'save_group' => 'Gem',
     'leave_group' => 'Forlad gruppen',
     'leave_group_hint' => 'Du beholder historikken indtil nu, men kan ikke længere skrive her. Gruppens opretter kan tilføje dig igen.',
+    'leave_record' => 'Forlad diskussionen',
+    'leave_record_hint' => 'Diskussionen forsvinder fra din chatliste og holder op med at give dig besked. Du kan stadig åbne den fra posten og deltage igen ved at skrive.',
     'mute' => 'Slå lyden fra',
     'unmute' => 'Slå lyden til',
     'muted' => 'Lyd slået fra',

@@ -19,6 +19,8 @@ return [
     'save_group' => 'Salvează',
     'leave_group' => 'Părăsește grupul',
     'leave_group_hint' => 'Veți păstra istoricul de până acum, dar nu veți mai putea scrie aici. Creatorul grupului vă poate adăuga din nou.',
+    'leave_record' => 'Părăsește discuția',
+    'leave_record_hint' => 'Discuția va dispărea din lista ta de conversații și nu te va mai notifica. O poți deschide în continuare din înregistrare și te poți alătura din nou scriind.',
     'mute' => 'Dezactivează notificările',
     'unmute' => 'Activează notificările',
     'muted' => 'Notificări dezactivate',

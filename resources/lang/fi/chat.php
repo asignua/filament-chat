@@ -19,6 +19,8 @@ return [
     'save_group' => 'Tallenna',
     'leave_group' => 'Poistu ryhmästä',
     'leave_group_hint' => 'Säilytät tähänastisen historian, mutta et voi enää kirjoittaa tänne. Ryhmän luoja voi lisätä sinut takaisin.',
+    'leave_record' => 'Poistu keskustelusta',
+    'leave_record_hint' => 'Keskustelu poistuu chat-luettelostasi eikä enää ilmoita sinulle. Voit yhä avata sen tietueesta ja liittyä takaisin kirjoittamalla.',
     'mute' => 'Mykistä',
     'unmute' => 'Poista mykistys',
     'muted' => 'Mykistetty',

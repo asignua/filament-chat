@@ -19,6 +19,8 @@ return [
     'save_group' => 'Sábháil',
     'leave_group' => 'Fág an grúpa',
     'leave_group_hint' => 'Coimeádfaidh tú an stair go dtí seo, ach ní bheidh tú in ann scríobh anseo a thuilleadh. Is féidir le cruthaitheoir an ghrúpa tú a chur leis arís.',
+    'leave_record' => 'Fág an plé',
+    'leave_record_hint' => 'Imeoidh an plé as do liosta comhráite agus ní chuirfidh sé fógraí chugat a thuilleadh. Is féidir leat é a oscailt ón taifead fós agus filleadh air trí scríobh.',
     'mute' => 'Balbhaigh',
     'unmute' => 'Díbhalbhaigh',
     'muted' => 'Balbhaithe',

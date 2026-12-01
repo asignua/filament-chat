@@ -19,6 +19,8 @@ return [
     'save_group' => 'Guardar',
     'leave_group' => 'Salir del grupo',
     'leave_group_hint' => 'Conservarás el historial hasta ahora, pero ya no podrás escribir aquí. Quien creó el grupo puede volver a añadirte.',
+    'leave_record' => 'Salir de la discusión',
+    'leave_record_hint' => 'La discusión desaparecerá de tu lista de chats y dejará de notificarte. Aún puedes abrirla desde el registro y volver a unirte escribiendo.',
     'mute' => 'Silenciar',
     'unmute' => 'Dejar de silenciar',
     'muted' => 'Silenciada',

@@ -19,6 +19,8 @@ return [
     'save_group' => 'Saglabāt',
     'leave_group' => 'Pamest grupu',
     'leave_group_hint' => 'Līdzšinējā vēsture jums saglabāsies, bet rakstīt šeit vairs nevarēsiet. Grupas izveidotājs var jūs pievienot atkal.',
+    'leave_record' => 'Pamest diskusiju',
+    'leave_record_hint' => 'Diskusija pazudīs no jūsu tērzēšanu saraksta un vairs nesūtīs paziņojumus. Jūs joprojām varat to atvērt no ieraksta un atkal pievienoties, uzrakstot ziņu.',
     'mute' => 'Izslēgt skaņu',
     'unmute' => 'Ieslēgt skaņu',
     'muted' => 'Skaņa izslēgta',

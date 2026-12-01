@@ -19,6 +19,8 @@ return [
     'save_group' => 'Speichern',
     'leave_group' => 'Gruppe verlassen',
     'leave_group_hint' => 'Der bisherige Verlauf bleibt erhalten, aber du kannst hier nicht mehr schreiben. Der Ersteller der Gruppe kann dich wieder hinzufügen.',
+    'leave_record' => 'Diskussion verlassen',
+    'leave_record_hint' => 'Die Diskussion verschwindet aus deiner Chatliste und benachrichtigt dich nicht mehr. Du kannst sie weiterhin über den Datensatz öffnen und durch Schreiben wieder beitreten.',
     'mute' => 'Stummschalten',
     'unmute' => 'Stummschaltung aufheben',
     'muted' => 'Stummgeschaltet',

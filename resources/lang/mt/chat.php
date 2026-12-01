@@ -19,6 +19,8 @@ return [
     'save_group' => 'Issejvja',
     'leave_group' => 'Ħalli l-grupp',
     'leave_group_hint' => 'Żomm l-istorja sa issa, imma ma tkunx tista\' tikteb aktar hawn. Min ħalaq il-grupp jista\' jerġa\' jżidek.',
+    'leave_record' => 'Ħalli d-diskussjoni',
+    'leave_record_hint' => 'Id-diskussjoni se titneħħa mil-lista taċ-chats tiegħek u ma tibqax tinnotifikak. Xorta tista\' tiftaħha mir-rekord u terġa\' tingħaqad billi tikteb.',
     'mute' => 'Isikket',
     'unmute' => 'Neħħi s-skiet',
     'muted' => 'Siekta',

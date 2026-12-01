@@ -19,6 +19,8 @@ return [
     'save_group' => 'Salva',
     'leave_group' => 'Esci dal gruppo',
     'leave_group_hint' => 'Conserverai la cronologia fino a ora, ma non potrai più scrivere qui. Chi ha creato il gruppo può aggiungerti di nuovo.',
+    'leave_record' => 'Esci dalla discussione',
+    'leave_record_hint' => 'La discussione sparirà dal tuo elenco di chat e smetterà di inviarti notifiche. Puoi ancora aprirla dal record e rientrare scrivendo.',
     'mute' => 'Silenzia',
     'unmute' => 'Riattiva notifiche',
     'muted' => 'Silenziata',

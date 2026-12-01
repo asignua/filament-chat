@@ -19,6 +19,8 @@ return [
     'save_group' => 'Desa',
     'leave_group' => 'Surt del grup',
     'leave_group_hint' => 'Conservaràs l\'historial fins ara, però ja no hi podràs escriure. El creador del grup et pot tornar a afegir.',
+    'leave_record' => 'Surt de la discussió',
+    'leave_record_hint' => 'La discussió desapareixerà de la teva llista de xats i deixarà de notificar-te. Encara la pots obrir des del registre i tornar-hi escrivint.',
     'mute' => 'Silencia',
     'unmute' => 'Activa les notificacions',
     'muted' => 'Silenciada',

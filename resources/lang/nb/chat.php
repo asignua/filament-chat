@@ -19,6 +19,8 @@ return [
     'save_group' => 'Lagre',
     'leave_group' => 'Forlat gruppen',
     'leave_group_hint' => 'Du beholder historikken frem til nå, men kan ikke lenger skrive her. Den som opprettet gruppen, kan legge deg til igjen.',
+    'leave_record' => 'Forlat diskusjonen',
+    'leave_record_hint' => 'Diskusjonen forsvinner fra chattelisten din og slutter å varsle deg. Du kan fortsatt åpne den fra posten og bli med igjen ved å skrive.',
     'mute' => 'Demp',
     'unmute' => 'Opphev demping',
     'muted' => 'Dempet',

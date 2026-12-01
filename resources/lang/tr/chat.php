@@ -19,6 +19,8 @@ return [
     'save_group' => 'Kaydet',
     'leave_group' => 'Gruptan ayrıl',
     'leave_group_hint' => 'Şimdiye kadarki geçmiş sende kalır, ancak artık buraya yazamazsın. Grubu oluşturan kişi seni yeniden ekleyebilir.',
+    'leave_record' => 'Tartışmadan ayrıl',
+    'leave_record_hint' => 'Tartışma sohbet listenden kalkar ve sana artık bildirim göndermez. Yine de kayıttan açabilir ve yazarak yeniden katılabilirsin.',
     'mute' => 'Sessize al',
     'unmute' => 'Sesi aç',
     'muted' => 'Sessizde',

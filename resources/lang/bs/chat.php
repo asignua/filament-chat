@@ -19,6 +19,8 @@ return [
     'save_group' => 'Sačuvaj',
     'leave_group' => 'Napusti grupu',
     'leave_group_hint' => 'Zadržat ćete dosadašnju historiju, ali ovdje više nećete moći pisati. Kreator grupe može vas ponovno dodati.',
+    'leave_record' => 'Napusti diskusiju',
+    'leave_record_hint' => 'Diskusija će nestati s vaše liste razgovora i više vas neće obavještavati. I dalje je možete otvoriti iz zapisa i ponovo se pridružiti pisanjem.',
     'mute' => 'Utišaj',
     'unmute' => 'Uključi obavještenja',
     'muted' => 'Utišano',

@@ -19,6 +19,8 @@ return [
     'save_group' => 'Gorde',
     'leave_group' => 'Utzi taldea',
     'leave_group_hint' => 'Orain arteko historia mantenduko duzu, baina ezin izango duzu hemen gehiago idatzi. Taldearen sortzaileak berriro gehi zaitzake.',
+    'leave_record' => 'Utzi eztabaida',
+    'leave_record_hint' => 'Eztabaida zure txat-zerrendatik desagertuko da eta ez dizu jakinarazpen gehiagorik bidaliko. Erregistrotik ireki dezakezu oraindik, eta idatziz berriro sartu.',
     'mute' => 'Isilarazi',
     'unmute' => 'Desisilarazi',
     'muted' => 'Isilarazita',

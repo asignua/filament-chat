@@ -19,6 +19,8 @@ return [
     'save_group' => 'Opslaan',
     'leave_group' => 'Groep verlaten',
     'leave_group_hint' => 'Je behoudt de geschiedenis tot nu toe, maar kunt hier niet meer schrijven. De maker van de groep kan je opnieuw toevoegen.',
+    'leave_record' => 'Discussie verlaten',
+    'leave_record_hint' => 'De discussie verdwijnt uit je chatlijst en stuurt je geen meldingen meer. Je kunt hem nog steeds openen vanuit het record en weer meedoen door te schrijven.',
     'mute' => 'Dempen',
     'unmute' => 'Dempen opheffen',
     'muted' => 'Gedempt',

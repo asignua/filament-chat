@@ -19,6 +19,8 @@ return [
     'save_group' => 'Ýatda saklamak',
     'leave_group' => 'Topardan çykmak',
     'leave_group_hint' => 'Şu wagta çenli taryhy özüňizde galar, ýöne bu ýerde mundan beýläk ýazyp bilmersiňiz. Sizi täzeden goşmagy toparyň döredijisi edip biler.',
+    'leave_record' => 'Ara alyp maslahatlaşmakdan çykmak',
+    'leave_record_hint' => 'Ara alyp maslahatlaşma çat sanawyňyzdan aýrylar we size mundan beýläk habarnama ibermez. Ony ýazgydan henizem açyp, ýazmak arkaly täzeden goşulyp bilersiňiz.',
     'mute' => 'Sesini öçür',
     'unmute' => 'Sesini aç',
     'muted' => 'Sesi öçürilen',

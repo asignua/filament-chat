@@ -19,6 +19,8 @@ return [
     'save_group' => 'Salvesta',
     'leave_group' => 'Lahku grupist',
     'leave_group_hint' => 'Seniste sõnumite ajalugu jääb sulle alles, kuid siia ei saa enam kirjutada. Grupi looja saab sind uuesti lisada.',
+    'leave_record' => 'Lahku arutelust',
+    'leave_record_hint' => 'Arutelu kaob sinu vestluste loendist ega teavita sind enam. Saad selle ikka kirje juurest avada ja kirjutades uuesti liituda.',
     'mute' => 'Vaigista',
     'unmute' => 'Tühista vaigistus',
     'muted' => 'Vaigistatud',

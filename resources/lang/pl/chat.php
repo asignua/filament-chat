@@ -19,6 +19,8 @@ return [
     'save_group' => 'Zapisz',
     'leave_group' => 'Opuść grupę',
     'leave_group_hint' => 'Zachowasz dotychczasową historię, ale nie będziesz już mógł tu pisać. Twórca grupy może dodać cię ponownie.',
+    'leave_record' => 'Opuść dyskusję',
+    'leave_record_hint' => 'Dyskusja zniknie z twojej listy czatów i przestanie wysyłać ci powiadomienia. Nadal możesz otworzyć ją z rekordu i dołączyć ponownie, pisząc wiadomość.',
     'mute' => 'Wycisz',
     'unmute' => 'Wyłącz wyciszenie',
     'muted' => 'Wyciszona',

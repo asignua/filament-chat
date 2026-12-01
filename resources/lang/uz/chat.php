@@ -19,6 +19,8 @@ return [
     'save_group' => 'Saqlash',
     'leave_group' => 'Guruhdan chiqish',
     'leave_group_hint' => 'Hozirgacha bo\'lgan tarix sizda qoladi, ammo bu yerga boshqa yoza olmaysiz. Sizni qayta qo\'shishni guruh yaratuvchisi amalga oshirishi mumkin.',
+    'leave_record' => 'Muhokamadan chiqish',
+    'leave_record_hint' => 'Muhokama chatlar roʻyxatingizdan yoʻqoladi va sizga boshqa bildirishnoma yubormaydi. Uni hali ham yozuvdan ochishingiz va yozish orqali qayta qoʻshilishingiz mumkin.',
     'mute' => 'Ovozsiz qilish',
     'unmute' => 'Ovozni yoqish',
     'muted' => 'Ovozsiz',

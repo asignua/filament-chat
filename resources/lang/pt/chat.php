@@ -19,6 +19,8 @@ return [
     'save_group' => 'Guardar',
     'leave_group' => 'Sair do grupo',
     'leave_group_hint' => 'Mantém o histórico até agora, mas deixa de poder escrever aqui. O criador do grupo pode adicioná-lo de novo.',
+    'leave_record' => 'Sair da discussão',
+    'leave_record_hint' => 'A discussão sai da sua lista de conversas e deixa de o notificar. Pode continuar a abri-la a partir do registo e voltar a participar escrevendo.',
     'mute' => 'Silenciar',
     'unmute' => 'Reativar notificações',
     'muted' => 'Silenciada',

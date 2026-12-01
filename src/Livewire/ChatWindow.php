@@ -910,14 +910,17 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     public function leaveGroupAction(): Action
     {
+        // A record conversation is left like a group but come back to by writing, not by being added.
+        $record = fn (): bool => $this->current()?->isRecord() ?? false;
+
         return Action::make('leaveGroup')
-            ->label(__('filament-chat::chat.leave_group'))
+            ->label(fn (): string => __($record() ? 'filament-chat::chat.leave_record' : 'filament-chat::chat.leave_group'))
             ->icon('heroicon-o-arrow-right-start-on-rectangle')
             ->iconButton()
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading(__('filament-chat::chat.leave_group'))
-            ->modalDescription(__('filament-chat::chat.leave_group_hint'))
+            ->modalHeading(fn (): string => __($record() ? 'filament-chat::chat.leave_record' : 'filament-chat::chat.leave_group'))
+            ->modalDescription(fn (): string => __($record() ? 'filament-chat::chat.leave_record_hint' : 'filament-chat::chat.leave_group_hint'))
             ->visible(fn (): bool => ($c = $this->current()) !== null && Gate::allows(ConversationPolicy::LEAVE, $c))
             ->action(function (): void {
                 $conversation = $this->current();

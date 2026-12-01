@@ -19,6 +19,8 @@ return [
     'save_group' => 'Spremi',
     'leave_group' => 'Napusti grupu',
     'leave_group_hint' => 'Zadržat ćete dosadašnju povijest, ali ovdje više nećete moći pisati. Osnivač grupe može vas ponovno dodati.',
+    'leave_record' => 'Napusti raspravu',
+    'leave_record_hint' => 'Rasprava će nestati s vašeg popisa razgovora i više vas neće obavještavati. I dalje je možete otvoriti iz zapisa i ponovno se pridružiti pisanjem.',
     'mute' => 'Utišaj',
     'unmute' => 'Uključi obavijesti',
     'muted' => 'Utišano',
