@@ -14,9 +14,10 @@ use Illuminate\Support\Collection;
  * Who may do what in a record conversation, when an add-on decides it ({@see ChatManager::recordAccessUsing()}).
  * Without a resolver (or for any other conversation) nothing here has a say: participants only, as in a group.
  *
- * The answers are never cached — access to a record changes, and every path asks anew. Only the records themselves
- * are remembered for the request: the container keeps one instance per request (a scoped binding, fresh on every
- * Octane request and queued job), so the badge poll does not look a record up per conversation.
+ * The answers are not kept beyond the request — access to a record changes, and every request asks anew. For the
+ * request the records themselves are remembered, and {@see self::deniedIds()} per person and ability (forgotten when a
+ * participant row is saved or the resolver changes): the container keeps one instance per request (a scoped binding,
+ * fresh on every Octane request and queued job), so the badge poll does not look a record up per conversation.
  */
 final class RecordAccess
 {
@@ -34,6 +35,9 @@ final class RecordAccess
 
     /** @var array<string, Model|null> "{morph class}|{key}" → the record (null — gone), for this request */
     private array $subjects = [];
+
+    /** @var array<string, list<int>> "{user class}|{user key}|{ability}" → deniedIds(), for this request */
+    private array $denied = [];
 
     /**
      * The resolver decides about this conversation: a record conversation and a resolver is registered. No query.
@@ -78,7 +82,9 @@ final class RecordAccess
 
     /**
      * Ids of the record conversations the person has a participant row in that the resolver denies them. One query
-     * for the conversations and one per record type; [] (no query) without a resolver or the subject columns.
+     * for the conversations and one per record type, once per request; [] (no query) without a resolver or the subject
+     * columns. For {@see self::LIST} the rows of conversations the person left are skipped: a record conversation one
+     * left is never listed nor counted, whatever the resolver says.
      *
      * @return list<int>
      */
@@ -90,16 +96,41 @@ final class RecordAccess
             return [];
         }
 
+        $access = app(self::class);
+        $key = $user::class.'|'.Keys::normalize($user->getKey()).'|'.$ability;
+
+        return $access->denied[$key] ??= $access->deny($resolver, $user, $ability);
+    }
+
+    /**
+     * A participant row changed (someone joined or left) or the resolver did: {@see self::deniedIds()} is asked anew.
+     */
+    public function forgetDenied(): void
+    {
+        $this->denied = [];
+    }
+
+    /**
+     * @param \Closure(Conversation, Model, string): bool $resolver
+     *
+     * @return list<int>
+     */
+    private function deny(\Closure $resolver, Model $user, string $ability): array
+    {
         $model = ChatConfig::conversationModel();
         $participants = ChatConfig::participantModel();
+        $rows = $participants::query()
+            ->where('user_id', $user->getKey())
+            ->when($ability === self::LIST, fn ($query) => $query->whereNull('left_at'))
+            ->select('conversation_id');
 
         $conversations = $model::query()
             ->where('type', ConversationType::Record)
-            ->whereIn('id', $participants::query()->where('user_id', $user->getKey())->select('conversation_id'))
+            ->whereIn('id', $rows)
             ->get()
             ->all();
 
-        app(self::class)->loadSubjects($conversations);
+        $this->loadSubjects($conversations);
 
         $denied = [];
 

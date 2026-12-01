@@ -18,7 +18,7 @@ return new class extends Migration
         Schema::table(config('filament-chat.tables.conversations', 'chat_conversations'), function (Blueprint $table): void {
             $table->string('subject_type')->nullable();
             $table->string('subject_id', 64)->nullable();
-            $table->string('subject_key', 512)->nullable()->unique();
+            $table->char('subject_key', 64)->nullable()->unique();
             $table->index(['subject_type', 'subject_id']);
         });
     }

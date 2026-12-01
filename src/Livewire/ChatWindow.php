@@ -329,7 +329,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         }
 
         $messages = app(MessageRepository::class);
-        $first = $messages->firstUnread($conversation, $user, $participant->last_read_message_id, $participant->left_at, $this->messageScope());
+        $until = app(ConversationRepository::class)->historyLimit($conversation, $user);
+        $first = $messages->firstUnread($conversation, $user, $participant->last_read_message_id, $until, $this->messageScope());
 
         if ($first === null) {
             return null;
@@ -337,7 +338,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
         $page = ChatConfig::pageSize();
         // +1: one already-read message above the line, for context.
-        $needed = $messages->countFrom($conversation, $first->id, $participant->left_at, $this->messageScope()) + 1;
+        $needed = $messages->countFrom($conversation, $first->id, $until, $this->messageScope()) + 1;
 
         if ($needed > self::UNREAD_MAX_PAGES * $page) {
             return null;
@@ -486,7 +487,8 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         }
 
         $members = [];
-        $left = $current !== null && $current->participants->firstWhere('user_id', $user->getKey())?->left_at !== null;
+        // Whoever left sees nobody's dot — but one who left a record conversation an add-on decides about reads it as anyone.
+        $left = $current !== null && !RecordAccess::decides($current) && $current->participants->firstWhere('user_id', $user->getKey())?->left_at !== null;
 
         if ($current !== null && !$left) {
             foreach ($current->participants as $participant) {
@@ -654,7 +656,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 
     /**
      * A click on a quote whose original is not in the feed yet: load up to it.
-     * Only what the person may see — whoever left a group, up to leaving.
+     * Only what the person may see — whoever left a group, up to leaving ({@see ConversationRepository::historyLimit()}).
      */
     public function showMessage(string $message): void
     {
@@ -666,7 +668,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             return;
         }
 
-        $leftAt = app(ConversationRepository::class)->participant($conversation, $user)?->left_at;
+        $leftAt = app(ConversationRepository::class)->historyLimit($conversation, $user);
 
         if ($leftAt !== null && $record->created_at?->greaterThan($leftAt)) {
             return;
@@ -712,7 +714,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             return;
         }
 
-        $leftAt = app(ConversationRepository::class)->participant($conversation, $user)?->left_at;
+        $leftAt = app(ConversationRepository::class)->historyLimit($conversation, $user);
         $last = app(MessageRepository::class)->lastBy($conversation, $user, $leftAt, $this->messageScope());
 
         if ($last !== null) {
@@ -1375,7 +1377,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         }
 
         // Whoever left a group sees the history up to leaving only.
-        $leftAt = app(ConversationRepository::class)->participant($conversation, $user)?->left_at;
+        $leftAt = app(ConversationRepository::class)->historyLimit($conversation, $user);
 
         return app(MessageRepository::class)->latest($conversation, $this->limit, $leftAt, $this->messageScope());
     }
@@ -1393,7 +1395,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
         }
 
         // Only the newest visible id is needed — not the whole page with its relations.
-        $leftAt = app(ConversationRepository::class)->participant($conversation, $user)?->left_at;
+        $leftAt = app(ConversationRepository::class)->historyLimit($conversation, $user);
         $lastId = app(MessageRepository::class)->latestId($conversation, $leftAt, $this->messageScope());
 
         if ($lastId !== null && app(ChatService::class)->markRead($conversation, $user, $lastId)) {

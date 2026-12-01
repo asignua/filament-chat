@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -96,10 +97,34 @@ class ConversationRepository
     }
 
     /**
-     * The key that keeps one conversation per record: "{tenant}/{panel}/{morph class}:{key}" — the tenant's channel
-     * segment and the panel only when the conversation is scoped by them, else empty.
+     * The key that keeps one conversation per record: the SHA-256 (hex) of "{tenant}/{panel}/{morph class}:{key}" — the
+     * tenant's channel segment and the panel only when the conversation is scoped by them, else empty. Hashed, the key
+     * compares exactly under any collation (MySQL's are case- and accent-insensitive) and fits a short unique index.
      */
     public function subjectKey(Model $record): string
+    {
+        return $this->subjectKeys($record)[0];
+    }
+
+    /**
+     * The conversation about this record (in the current tenant / panel); null — none yet, or no subject columns.
+     * Scoped by panel, one started before the scope (no panel in its key) is still the record's, in every panel.
+     */
+    public function findBySubject(Model $record): ?Conversation
+    {
+        if (!ChatConfig::subjectsAvailable()) {
+            return null;
+        }
+
+        return $this->subjectQuery($this->subjectKeys($record))->first();
+    }
+
+    /**
+     * The record's key in the current tenant / panel, then — scoped by panel — the one it had before the scope.
+     *
+     * @return non-empty-list<string>
+     */
+    private function subjectKeys(Model $record): array
     {
         $key = Keys::forModel($record, $record->getKey());
 
@@ -108,20 +133,36 @@ class ConversationRepository
         }
 
         $tenant = Tenancy::active() ? (string) Tenancy::channelKey(Tenancy::reference()) : '';
+        $subject = $record->getMorphClass().':'.$key;
 
-        return $tenant.'/'.PanelScope::keySegment().'/'.$record->getMorphClass().':'.$key;
+        return array_values(array_unique([
+            hash('sha256', $tenant.'/'.PanelScope::keySegment().'/'.$subject),
+            hash('sha256', $tenant.'//'.$subject),
+        ]));
     }
 
     /**
-     * The conversation about this record (in the current tenant / panel); null — none yet, or no subject columns.
+     * The record conversation under any of these keys — the one of before the panel scope first.
+     *
+     * @param non-empty-list<string> $keys
+     *
+     * @return Builder<Conversation>
      */
-    public function findBySubject(Model $record): ?Conversation
+    private function subjectQuery(array $keys): Builder
     {
-        if (!ChatConfig::subjectsAvailable()) {
-            return null;
-        }
+        return count($keys) === 1 ? $this->query()->where('subject_key', $keys[0]) : $this->sharedFirst($this->query()->whereIn('subject_key', $keys));
+    }
 
-        return $this->query()->where('subject_key', $this->subjectKey($record))->first();
+    /**
+     * Of a conversation found under its panel's key and under the key of before the scope, the latter (no panel).
+     *
+     * @param Builder<Conversation> $query
+     *
+     * @return Builder<Conversation>
+     */
+    private function sharedFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw('panel_id is null desc')->orderBy('id');
     }
 
     /**
@@ -179,7 +220,7 @@ class ConversationRepository
         } catch (UniqueConstraintViolationException) {
             // A locking (current) read: inside an outer transaction a plain read under MySQL's REPEATABLE READ would
             // see the snapshot taken before the winner committed — and miss it.
-            $conversation = $this->query()->where('subject_key', $this->subjectKey($record))->lockForUpdate()->first() ?? throw new InvalidArgumentException('The record conversation could not be stored.');
+            $conversation = $this->subjectQuery($this->subjectKeys($record))->lockForUpdate()->first() ?? throw new InvalidArgumentException('The record conversation could not be stored.');
             $this->join($conversation, $creatorId);
 
             return $conversation;
@@ -345,6 +386,20 @@ class ConversationRepository
     public function participant(Conversation $conversation, Model $user): ?Participant
     {
         return $conversation->participants()->where('user_id', $user->getKey())->first();
+    }
+
+    /**
+     * Up to when the person reads the conversation: null — all of it; for one they left, up to leaving. Not where an
+     * add-on decides about a record conversation ({@see RecordAccess::decides()}): reading it is for whoever may view
+     * it, and one who left reads what someone who never wrote reads.
+     */
+    public function historyLimit(Conversation $conversation, Model $user): ?Carbon
+    {
+        if (RecordAccess::decides($conversation)) {
+            return null;
+        }
+
+        return $this->participant($conversation, $user)?->left_at;
     }
 
     /**
@@ -544,7 +599,7 @@ class ConversationRepository
     private function directQuery(array $keys): Builder
     {
         // One key (no panel scope): the very query of 1.11.
-        return count($keys) === 1 ? $this->query()->where('direct_key', $keys[0]) : $this->query()->whereIn('direct_key', $keys);
+        return count($keys) === 1 ? $this->query()->where('direct_key', $keys[0]) : $this->sharedFirst($this->query()->whereIn('direct_key', $keys));
     }
 
     /**

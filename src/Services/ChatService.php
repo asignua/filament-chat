@@ -374,7 +374,8 @@ class ChatService
 
     /**
      * A reaction (the same one removes it, another replaces it). Active
-     * members only; no bell — members get the event and re-render the feed.
+     * members only — where an add-on decides about a record conversation, whoever may write into it, joining it as
+     * by writing; no bell — members get the event and re-render the feed.
      */
     public function react(Conversation $conversation, Message $message, Model $user, Reaction $reaction): ?Reaction
     {
@@ -384,13 +385,23 @@ class ChatService
 
         $this->ensureInTenant($conversation);
 
+        $joins = RecordAccess::decides($conversation);
+        $userId = ChatUsers::key($user->getKey());
+
         if ($message->conversation_id !== $conversation->id
-            || !($this->conversations->participant($conversation, $user)?->isActive() ?? false)
-            || !RecordAccess::allows($conversation, $user, RecordAccess::SEND)) {
+            || ($joins
+                ? $userId === null || !RecordAccess::allows($conversation, $user, RecordAccess::SEND)
+                : !($this->conversations->participant($conversation, $user)?->isActive() ?? false))) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
-        $result = $this->reactions->toggle($message, $user, $reaction);
+        $result = DB::transaction(function () use ($conversation, $message, $user, $userId, $joins, $reaction): ?Reaction {
+            if ($joins) {
+                $this->conversations->join($conversation, $userId);
+            }
+
+            return $this->reactions->toggle($message, $user, $reaction);
+        });
 
         $this->broadcast($conversation, $this->conversations->activeMemberKeys($conversation));
 

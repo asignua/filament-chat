@@ -34,7 +34,7 @@ class RecordConversationTypeTest extends TestCase
         $this->assertSame(ConversationType::Record, $first->type);
         $this->assertSame($note->getMorphClass(), $first->subject_type);
         $this->assertSame((string) $note->getKey(), $first->subject_id);
-        $this->assertSame('//'.$note->getMorphClass().':'.$note->getKey(), $first->subject_key);
+        $this->assertSame(hash('sha256', '//'.$note->getMorphClass().':'.$note->getKey()), $first->subject_key, 'hashed: exact and of a fixed length in every database');
         $this->assertSame([$me->getKey()], $repo->activeMemberIds($first));
         $this->assertSame($first->id, $repo->createForSubject($note, $this->user())->id);
         $this->assertSame($first->id, $repo->findBySubject($note)?->id);

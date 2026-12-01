@@ -627,15 +627,27 @@ panel a conversation opens in.
 | Migration | Adds | Enables |
 |---|---|---|
 | `add_panel_to_filament_chat_conversations` | nullable `panel_id` | an add-on keeping each panel's conversations to that panel (`scopeConversationsByPanel()`); a conversation with no panel is seen in every panel, as every row was before |
-| `add_subject_to_filament_chat_conversations` | nullable `subject_type`, `subject_id`, `subject_key` (unique) | record conversations (below) |
+| `add_subject_to_filament_chat_conversations` | nullable `subject_type`, `subject_id` (the record's key as a string), `subject_key` (unique; a SHA-256 hex of the record, tenant and panel) | record conversations (below) |
 
 ```bash
 php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you already have are kept
 php artisan migrate
 ```
 
-Both are checked once per request: `ChatConfig::panelsAvailable()` and `ChatConfig::subjectsAvailable()`. Without
-them nothing changes; without the subject columns, creating a record conversation throws.
+Both are checked once per application instance and then remembered: `ChatConfig::panelsAvailable()` and
+`ChatConfig::subjectsAvailable()` — a long-running process (Octane, `queue:work`) sees a migration run after it started
+only once restarted. Without them nothing changes; without the subject columns, creating a record conversation throws.
+
+On PostgreSQL mind that `subject_id` is a string column: a relation of your own from a record to its conversation
+(`morphOne(Conversation::class, 'subject')`, `whereHasMorph()`) compares it with an integer or UUID key and needs a cast
+there (MySQL, MariaDB and SQLite compare them as is). The package itself never queries that way.
+
+**Turning the panel scope on later** (`scopeConversationsByPanel()`, Chat Pro's `panels.scope = panel`): a conversation
+started before has no panel and stays one conversation for every panel — the same two people keep their direct
+conversation, and a record keeps its conversation (found under the key it was started with) instead of getting a second
+one per panel. Handing conversations to one panel (`UPDATE chat_conversations SET panel_id = 'admin' WHERE panel_id IS NULL`)
+keeps them in that panel only; another panel then starts its own conversation for the same pair or record. When both a
+conversation from before and a panel's own one exist, the one from before is used.
 
 **Broadcasting.** The private channels (`filament-chat.user.{key}`, the tenant one) are authorised against every chat
 panel's guard, so a person signed in on any chat panel can listen.
@@ -739,7 +751,8 @@ FilamentChatPlugin::make()->windowComponent(App\Livewire\MyChatWindow::class); /
 ```
 
 The class must extend `Asignua\FilamentChat\Livewire\ChatWindow`; it is mounted on the Chat page and
-in the slide-over. Override these protected methods (all optional):
+in the slide-over. If it overrides Livewire's `dehydrate()`, call `parent::dehydrate()` — that keeps the page address
+(`?c=`) in step with the open conversation. Override these protected methods (all optional):
 
 | Method | Default | Use |
 |---|---|---|
@@ -781,7 +794,8 @@ $chat->allowMultiplePanels();         // lift the one-panel rule; call it before
 ```
 
 The resolver is asked for any person, a recipient too, so it must not assume the current panel or the signed-in user;
-answers are never cached. A conversation the person may not list is left out of the list and the counters, and a
+answers are not kept beyond the request (which of a person's record conversations they may not list or read is
+remembered for the request, and asked anew after a join or a leave). A conversation the person may not list is left out of the list and the counters, and a
 person who may not be notified gets no bell and no socket event. `RecordAccess::allows($conversation, $user, $ability)`
 is the check the chat itself uses.
 

@@ -173,6 +173,10 @@ final class ChatManager
     public function recordAccessUsing(?Closure $resolver): void
     {
         $this->recordAccess = $resolver;
+
+        if (app()->resolved(RecordAccess::class)) {
+            app(RecordAccess::class)->forgetDenied();
+        }
     }
 
     /**

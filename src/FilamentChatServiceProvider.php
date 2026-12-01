@@ -25,6 +25,7 @@ use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +79,14 @@ class FilamentChatServiceProvider extends PackageServiceProvider
 
         Gate::policy(ChatConfig::conversationModel(), ConversationPolicy::class);
         Gate::policy(ChatConfig::messageModel(), MessagePolicy::class);
+
+        // RecordAccess remembers per request which record conversations a person may not list or read: a join or a
+        // leave is asked anew.
+        Event::listen('eloquent.saved: '.ChatConfig::participantModel(), function (): void {
+            if ($this->app->resolved(RecordAccess::class)) {
+                app(RecordAccess::class)->forgetDenied();
+            }
+        });
 
         // Not here: Filament builds panels lazily (its own provider resolves the PanelRegistry, and it
         // boots after this one — alphabetically), so `->realtime()` on the plugin is applied only

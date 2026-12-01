@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Tests\Feature;
 
+use Asignua\FilamentChat\Enums\Reaction;
 use Asignua\FilamentChat\Events\ChatUpdated;
 use Asignua\FilamentChat\Livewire\ChatDock;
+use Asignua\FilamentChat\Livewire\ChatWindow;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Policies\ConversationPolicy;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
@@ -182,7 +184,7 @@ class RecordAccessSeamTest extends TestCase
         $this->assertCount(2, DB::getQueryLog(), 'one query for the conversations, one for the notes');
         $this->assertSame([true, true, true], $asked);
         DB::flushQueryLog();
-        $this->assertSame([$hidden->id], RecordAccess::deniedIds($this->me, RecordAccess::LIST));
+        $this->assertSame([$hidden->id], RecordAccess::deniedIds($this->me, RecordAccess::VIEW));
         $this->assertCount(1, DB::getQueryLog(), 'the notes are remembered for the request');
         $this->assertNotContains($hidden->id, $repo->listFor($this->me)->modelKeys());
         $this->assertContains($this->c->id, $repo->listFor($this->me)->modelKeys());
@@ -308,6 +310,73 @@ class RecordAccessSeamTest extends TestCase
         $this->assertSame('Padded', $seen[$padded->id] ?? null, 'a key in another form (spaces) is the same record');
         $this->assertArrayHasKey($cased->id, $seen);
         $this->assertNull($seen[$cased->id], 'a key in another case is a record gone');
+    }
+
+    public function test_a_participant_who_left_reads_on_where_the_resolver_lets_them_view(): void
+    {
+        $leaver = $this->user();
+        $this->allowAll($this->me);
+        $this->allowAll($leaver);
+        $this->send($this->c, $leaver, 'before leaving');
+        app(ChatService::class)->leave($this->c, $leaver);
+        $this->travel(1)->minutes();
+        $later = $this->send($this->c, $this->me, 'after leaving');
+        $repo = app(ConversationRepository::class);
+        $this->assertNull($repo->historyLimit($this->c, $leaver), 'whoever may view reads it all, like someone who never wrote');
+
+        $this->actingAs($leaver);
+        Livewire::test(ChatWindow::class)
+            ->call('open', $this->c->ulid)
+            ->assertSee('after leaving')
+            ->call('showMessage', $later->ulid)
+            ->assertDispatched(ChatWindow::EVENT_HIGHLIGHT);
+        $this->assertSame($later->id, $repo->participant($this->c, $leaver)?->last_read_message_id, 'read up to the newest message');
+
+        // Without a resolver a record conversation is a group: whoever left keeps the history up to leaving.
+        app(ChatManager::class)->recordAccessUsing(null);
+        $this->assertNotNull($repo->historyLimit($this->c, $leaver));
+    }
+
+    public function test_a_reader_who_never_wrote_reacts_and_so_joins(): void
+    {
+        $reader = $this->user();
+        $this->allowAll($this->me);
+        $this->allowAll($reader);
+        $m = $this->send($this->c, $this->me, 'react to me');
+
+        $this->assertSame(Reaction::cases()[0], app(ChatService::class)->react($this->c, $m, $reader, Reaction::cases()[0]));
+        $this->assertContains($reader->getKey(), app(ConversationRepository::class)->activeMemberIds($this->c));
+
+        $viewer = $this->user();
+        $this->allowed = ['view:'.$viewer->getKey()];
+        $this->expectException(\InvalidArgumentException::class);
+        app(ChatService::class)->react($this->c, $m, $viewer, Reaction::cases()[0]);
+    }
+
+    public function test_denied_ids_are_remembered_for_the_request_and_skip_the_rows_of_those_who_left(): void
+    {
+        $this->allowAll($this->me);
+        $repo = app(ConversationRepository::class);
+        $left = $repo->createForSubject($this->note('Left'), $this->me);
+        app(ChatService::class)->leave($left, $this->me);
+        $asked = [];
+        app(ChatManager::class)->recordAccessUsing(function (Conversation $c, Model $u, string $a) use (&$asked): bool {
+            $asked[] = $c->id;
+
+            return false;
+        });
+        $this->assertSame([$this->c->id], RecordAccess::deniedIds($this->me, RecordAccess::LIST), 'a left record conversation is never listed anyway');
+        $this->assertSame([$this->c->id], $asked);
+        $this->assertEqualsCanonicalizing([$this->c->id, $left->id], RecordAccess::deniedIds($this->me, RecordAccess::VIEW));
+        $asked = [];
+        DB::enableQueryLog();
+        RecordAccess::deniedIds($this->me, RecordAccess::LIST);
+        $this->assertSame([], DB::getQueryLog(), 'remembered for the request');
+        $this->assertSame([], $asked);
+
+        // A join or a leave is read anew.
+        app(ChatService::class)->leave($this->c, $this->me);
+        $this->assertSame([], RecordAccess::deniedIds($this->me, RecordAccess::LIST));
     }
 
     private function allowAll(Model $user): void
