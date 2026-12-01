@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Você manterá o histórico até agora, mas não poderá mais escrever aqui. Quem criou o grupo pode adicionar você de novo.',
     'leave_record' => 'Sair da discussão',
     'leave_record_hint' => 'A discussão sairá da sua lista de conversas e deixará de notificar você. Você ainda pode abri-la pelo registro e voltar a participar escrevendo.',
+    'leave_record_hint_no_rejoin' => 'Você manterá o histórico até agora, mas não poderá mais escrever aqui.',
     'mute' => 'Silenciar',
     'unmute' => 'Reativar notificações',
     'muted' => 'Silenciada',

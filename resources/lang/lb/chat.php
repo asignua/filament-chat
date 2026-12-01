@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Dir behält de Verlaf bis elo, kënnt hei awer net méi schreiwen. De Grënner vun der Grupp kann Iech erëm derbäisetzen.',
     'leave_record' => 'Diskussioun verloossen',
     'leave_record_hint' => 'D’Diskussioun verschwënnt aus Ärer Chatlëscht a schéckt Iech keng Notifikatiounen méi. Dir kënnt se ëmmer nach iwwer den Androg opmaachen an duerch Schreiwen erëm bäitrieden.',
+    'leave_record_hint_no_rejoin' => 'Dir behält de Verlaf bis elo, kënnt hei awer net méi schreiwen.',
     'mute' => 'Stomm schalten',
     'unmute' => 'Stomm ophiewen',
     'muted' => 'Stomm geschalt',

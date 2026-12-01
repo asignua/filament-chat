@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Du beholder historikken frem til nå, men kan ikke lenger skrive her. Den som opprettet gruppen, kan legge deg til igjen.',
     'leave_record' => 'Forlat diskusjonen',
     'leave_record_hint' => 'Diskusjonen forsvinner fra chattelisten din og slutter å varsle deg. Du kan fortsatt åpne den fra posten og bli med igjen ved å skrive.',
+    'leave_record_hint_no_rejoin' => 'Du beholder historikken frem til nå, men kan ikke lenger skrive her.',
     'mute' => 'Demp',
     'unmute' => 'Opphev demping',
     'muted' => 'Dempet',

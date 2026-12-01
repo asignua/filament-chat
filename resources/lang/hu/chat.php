@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'A mostanáig tartó előzmények megmaradnak, de már nem írhatsz ide. A csoport létrehozója újra hozzáadhat.',
     'leave_record' => 'Kilépés a beszélgetésből',
     'leave_record_hint' => 'A beszélgetés eltűnik a csevegőlistádról, és nem küld több értesítést. A rekordból továbbra is megnyithatod, és írással újra csatlakozhatsz.',
+    'leave_record_hint_no_rejoin' => 'A mostanáig tartó előzmények megmaradnak, de már nem írhatsz ide.',
     'mute' => 'Némítás',
     'unmute' => 'Némítás feloldása',
     'muted' => 'Némítva',

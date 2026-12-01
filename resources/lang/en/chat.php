@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'You will keep the history up to now but will no longer be able to write here. The group creator can add you back.',
     'leave_record' => 'Leave discussion',
     'leave_record_hint' => 'The discussion will leave your chat list and stop notifying you. You can still open it from the record and rejoin by writing.',
+    'leave_record_hint_no_rejoin' => 'You will keep the history up to now but will no longer be able to write here.',
     'mute' => 'Mute',
     'unmute' => 'Unmute',
     'muted' => 'Muted',

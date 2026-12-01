@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Şimdiye kadarki geçmiş sende kalır, ancak artık buraya yazamazsın. Grubu oluşturan kişi seni yeniden ekleyebilir.',
     'leave_record' => 'Tartışmadan ayrıl',
     'leave_record_hint' => 'Tartışma sohbet listenden kalkar ve sana artık bildirim göndermez. Yine de kayıttan açabilir ve yazarak yeniden katılabilirsin.',
+    'leave_record_hint_no_rejoin' => 'Şimdiye kadarki geçmiş sende kalır, ancak artık buraya yazamazsın.',
     'mute' => 'Sessize al',
     'unmute' => 'Sesi aç',
     'muted' => 'Sessizde',

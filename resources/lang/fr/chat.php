@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Vous conserverez l’historique jusqu’à maintenant, mais vous ne pourrez plus écrire ici. Le créateur du groupe peut vous y rajouter.',
     'leave_record' => 'Quitter la discussion',
     'leave_record_hint' => 'La discussion disparaîtra de votre liste de conversations et ne vous notifiera plus. Vous pouvez toujours l’ouvrir depuis l’enregistrement et la rejoindre en écrivant.',
+    'leave_record_hint_no_rejoin' => 'Vous conserverez l’historique jusqu’à maintenant, mais vous ne pourrez plus écrire ici.',
     'mute' => 'Mettre en sourdine',
     'unmute' => 'Réactiver les notifications',
     'muted' => 'En sourdine',

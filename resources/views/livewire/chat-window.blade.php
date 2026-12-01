@@ -502,7 +502,10 @@
                     </div>
                     @php $prevAuthor = $message->user_id; @endphp
                 @empty
-                    <div class="py-10 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('filament-chat::chat.say_hi') }}</div>
+                    {{-- A record conversation's empty feed is the add-on's (its hook says who will read it). --}}
+                    @unless ($current->isRecord())
+                        <div class="py-10 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('filament-chat::chat.say_hi') }}</div>
+                    @endunless
                 @endforelse
             </div>
 

@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Iki šiol sukaupta istorija liks jums prieinama, bet čia daugiau rašyti nebegalėsite. Grupės kūrėjas gali jus vėl pridėti.',
     'leave_record' => 'Palikti diskusiją',
     'leave_record_hint' => 'Diskusija dings iš jūsų pokalbių sąrašo ir nebesiųs pranešimų. Vis tiek galėsite ją atidaryti iš įrašo ir vėl prisijungti parašę.',
+    'leave_record_hint_no_rejoin' => 'Iki šiol sukaupta istorija liks jums prieinama, bet čia daugiau rašyti nebegalėsite.',
     'mute' => 'Nutildyti',
     'unmute' => 'Įjungti pranešimus',
     'muted' => 'Nutildyta',

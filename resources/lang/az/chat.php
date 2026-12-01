@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'İndiyə qədərki tarixçə sizdə qalacaq, lakin bura daha yaza bilməyəcəksiniz. Qrupun yaradıcısı sizi yenidən əlavə edə bilər.',
     'leave_record' => 'Müzakirədən çıx',
     'leave_record_hint' => 'Müzakirə söhbət siyahınızdan çıxacaq və sizə bildiriş göndərməyəcək. Onu yenə də qeyddən aça və yazaraq yenidən qoşula bilərsiniz.',
+    'leave_record_hint_no_rejoin' => 'İndiyə qədərki tarixçə sizdə qalacaq, lakin bura daha yaza bilməyəcəksiniz.',
     'mute' => 'Səssizə al',
     'unmute' => 'Səsi aç',
     'muted' => 'Səssizdə',

@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Þú heldur sögunni fram að þessu en getur ekki lengur skrifað hér. Stofnandi hópsins getur bætt þér aftur við.',
     'leave_record' => 'Yfirgefa umræðu',
     'leave_record_hint' => 'Umræðan hverfur af spjalllistanum þínum og hættir að senda þér tilkynningar. Þú getur samt opnað hana úr færslunni og tekið aftur þátt með því að skrifa.',
+    'leave_record_hint_no_rejoin' => 'Þú heldur sögunni fram að þessu en getur ekki lengur skrifað hér.',
     'mute' => 'Þagga',
     'unmute' => 'Hætta að þagga',
     'muted' => 'Þaggað',

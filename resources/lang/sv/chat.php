@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Du behåller historiken fram till nu men kan inte längre skriva här. Gruppens skapare kan lägga till dig igen.',
     'leave_record' => 'Lämna diskussionen',
     'leave_record_hint' => 'Diskussionen försvinner från din chattlista och slutar meddela dig. Du kan fortfarande öppna den från posten och gå med igen genom att skriva.',
+    'leave_record_hint_no_rejoin' => 'Du behåller historiken fram till nu men kan inte längre skriva här.',
     'mute' => 'Stäng av ljud',
     'unmute' => 'Slå på ljud',
     'muted' => 'Ljud avstängt',

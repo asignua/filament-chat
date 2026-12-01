@@ -12,6 +12,7 @@ use Asignua\FilamentChat\Policies\ConversationPolicy;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Services\ChatService;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Tests\TestCase;
 use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
@@ -84,8 +85,24 @@ class RecordConversationTypeTest extends TestCase
 
         $this->assertSame(__('filament-chat::chat.leave_record'), $leave($c)->getLabel());
         $this->assertSame(__('filament-chat::chat.leave_record'), $leave($c)->getModalHeading());
-        $this->assertSame(__('filament-chat::chat.leave_record_hint'), $leave($c)->getModalDescription());
+        // No add-on decides who reads it: only its participants do, so leaving has no way back by writing.
+        $this->assertSame(__('filament-chat::chat.leave_record_hint_no_rejoin'), $leave($c)->getModalDescription());
         $this->assertSame(__('filament-chat::chat.leave_group'), $leave($group)->getLabel());
         $this->assertSame(__('filament-chat::chat.leave_group_hint'), $leave($group)->getModalDescription());
+
+        app(ChatManager::class)->recordAccessUsing(fn (): bool => true);   // an add-on decides: readers rejoin by writing
+        $this->assertSame(__('filament-chat::chat.leave_record_hint'), $leave($c)->getModalDescription());
+        $this->assertSame(__('filament-chat::chat.leave_group_hint'), $leave($group)->getModalDescription());
+    }
+
+    public function test_an_empty_record_conversation_leaves_the_empty_text_to_the_add_on(): void
+    {
+        $me = $this->user();
+        $c = app(ConversationRepository::class)->createForSubject($this->note('Quarterly report', $me), $me);
+        $group = app(ChatService::class)->createGroup(new GroupData('Team', [$this->user()->getKey()]), $me);
+        $this->actingAs($me);
+
+        Livewire::test(ChatWindow::class)->call('open', $c->ulid)->assertSee('Quarterly report')->assertDontSee(__('filament-chat::chat.say_hi'));
+        Livewire::test(ChatWindow::class)->call('open', $group->ulid)->assertSee(__('filament-chat::chat.say_hi'));
     }
 }

@@ -21,6 +21,7 @@ return [
     'leave_group_hint' => 'Zadržat ćete dosadašnju povijest, ali ovdje više nećete moći pisati. Osnivač grupe može vas ponovno dodati.',
     'leave_record' => 'Napusti raspravu',
     'leave_record_hint' => 'Rasprava će nestati s vašeg popisa razgovora i više vas neće obavještavati. I dalje je možete otvoriti iz zapisa i ponovno se pridružiti pisanjem.',
+    'leave_record_hint_no_rejoin' => 'Zadržat ćete dosadašnju povijest, ali ovdje više nećete moći pisati.',
     'mute' => 'Utišaj',
     'unmute' => 'Uključi obavijesti',
     'muted' => 'Utišano',

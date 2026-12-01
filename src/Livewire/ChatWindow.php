@@ -920,7 +920,12 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading(fn (): string => __($record() ? 'filament-chat::chat.leave_record' : 'filament-chat::chat.leave_group'))
-            ->modalDescription(fn (): string => __($record() ? 'filament-chat::chat.leave_record_hint' : 'filament-chat::chat.leave_group_hint'))
+            // Rejoined by writing only where an add-on lets readers in; otherwise only its participants read it.
+            ->modalDescription(fn (): string => __(match (true) {
+                !$record() => 'filament-chat::chat.leave_group_hint',
+                ($c = $this->current()) !== null && RecordAccess::decides($c) => 'filament-chat::chat.leave_record_hint',
+                default => 'filament-chat::chat.leave_record_hint_no_rejoin',
+            }))
             ->visible(fn (): bool => ($c = $this->current()) !== null && Gate::allows(ConversationPolicy::LEAVE, $c))
             ->action(function (): void {
                 $conversation = $this->current();
