@@ -1016,9 +1016,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     public function render(): View
     {
         $user = ChatUsers::current();
-        $conversations = $user !== null
-            ? app(ConversationRepository::class)->listFor($user, $this->search)
-            : new Collection;
+        $conversations = $user !== null ? $this->conversationList($user) : new Collection;
         $current = $this->current();
         $messages = $this->loadMessages($current);
         $references = app(ChatManager::class)->state()->references;
@@ -1168,6 +1166,18 @@ class ChatWindow extends Component implements HasActions, HasSchemas
      * that carries content some other way (attachments it keeps in its own state) says yes
      * while that content is there. Asked on every send; default: no.
      */
+    /**
+     * The conversations the list shows — the person's own, filtered by the search box. A subclass may show
+     * others (an inbox of conversations waiting for a reply); each needs `participants.user` and `latestMessage.author`
+     * loaded, as ConversationRepository::listFor() does.
+     *
+     * @return Collection<int, Conversation>
+     */
+    protected function conversationList(Model $user): Collection
+    {
+        return app(ConversationRepository::class)->listFor($user, $this->search);
+    }
+
     protected function canSendWithoutBody(): bool
     {
         return false;

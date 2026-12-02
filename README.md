@@ -814,6 +814,7 @@ in the slide-over. If it overrides Livewire's `dehydrate()`, call `parent::dehyd
 | `beforeMessageCommit(Message $message)` | no-op | runs inside the send transaction — store your own rows; a throw rolls the message back |
 | `afterMessageSent(Message $message)` | no-op | after a successful send from this window — reset your own composer state |
 | `modifyMessagesQuery(Builder $query): Builder` | `$query` | shapes **every** feed query (page, "load older", unread line, jumps, read pointer): eager-load, or `withTrashed()` for a message model with soft deletes |
+| `conversationList(Model $user): Collection` | `ConversationRepository::listFor($user, $this->search)` | the conversations the list shows — an add-on's inbox shows others (load `participants.user` and `latestMessage.author`) |
 | `conversationChanged(?string $from, ?string $to)` | no-op | another conversation was opened (list, toast, search hit) or the person went back to the list (`$to` null): drop state that belongs to the old one — pending uploads, a draft. Ulids |
 | `isMessageTombstone(Message $message): bool` | `false` | `true` renders «Message deleted» instead of text, record, reactions, reply/edit/menu — also in a quote of it and in the conversation list preview |
 
