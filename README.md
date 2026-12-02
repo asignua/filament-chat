@@ -218,6 +218,16 @@ Switching a feature off never deletes data.
 leaves the item without an icon. `->navigationBadgeColor('primary')` (a colour name, a palette or a closure) colours the unread
 badge, `danger` by default.
 
+**Closing the chat in a panel for a request** — e.g. while an admin acts in it on someone's behalf: `->closedUsing(fn (): bool => …)`,
+asked on each request. While it says true the navigation item is gone and the page answers 403, the dock, the top-bar button,
+the record page's «Discuss in chat» and the real-time listener are not rendered, the chat's Livewire components refuse their
+requests and the person's broadcast channels are refused; Chat Pro refuses file downloads and typing too. Outside any panel (the
+broadcast auth request) the chat counts as closed when any chat panel's closure says so.
+
+```php
+FilamentChatPlugin::make()->closedUsing(fn (): bool => session()->has('acting_on_behalf_of'))
+```
+
 ## Record references
 
 A message may point at a record of your panel — an order, a customer, a page. It shows as a card

@@ -8,6 +8,7 @@ use Asignua\FilamentChat\Data\GroupData;
 use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Enums\ChatHook;
 use Asignua\FilamentChat\Enums\Reaction;
+use Asignua\FilamentChat\Livewire\Concerns\RefusesClosedChat;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Pages\Chat;
@@ -65,6 +66,7 @@ class ChatWindow extends Component implements HasActions, HasSchemas
 {
     use InteractsWithActions;
     use InteractsWithSchemas;
+    use RefusesClosedChat;
 
     /** Livewire event "open this conversation" (slide-over, toast, record action). */
     public const string EVENT_OPEN = 'filament-chat-open';

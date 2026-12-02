@@ -53,7 +53,7 @@ class DiscussInChatAction extends Action
             ->color('gray')
             ->modalHeading(__('filament-chat::chat.discuss'))
             ->modalWidth('lg')
-            ->visible(fn (?Model $record): bool => $record !== null && app(ChatManager::class)->state()->references->forRecord($record) !== null)
+            ->visible(fn (?Model $record): bool => $record !== null && !app(ChatManager::class)->closed() && app(ChatManager::class)->state()->references->forRecord($record) !== null)
             ->schema([
                 Select::make('to')
                     ->label(__('filament-chat::chat.discuss_to'))

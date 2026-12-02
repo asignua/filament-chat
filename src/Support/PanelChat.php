@@ -48,6 +48,9 @@ final class PanelChat
     /** @var (Closure(Model, string): bool)|null may the person listen on this tenant's channel */
     public ?Closure $authorizeTenantChannelUsing = null;
 
+    /** @var (Closure(): bool)|null true — the chat is closed in this panel for this request */
+    public ?Closure $closedUsing = null;
+
     public function __construct(
         public ?string $panelId,
         public ?FilamentChatPlugin $plugin = null,

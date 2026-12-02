@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Livewire;
 
+use Asignua\FilamentChat\Livewire\Concerns\RefusesClosedChat;
 use Asignua\FilamentChat\Notifications\NewMessageNotification;
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
@@ -36,6 +37,8 @@ use Livewire\Component;
  */
 class ChatDock extends Component
 {
+    use RefusesClosedChat;
+
     /** Browser event "open the slide-over on a conversation" (toast, record action). */
     public const string EVENT_OPEN_DOCK = 'filament-chat-open-dock';
 

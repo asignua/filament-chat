@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.19.0 - 2026-12-02
+
+- New: `->closedUsing(fn (): bool)` per panel closes the chat for the current request (an admin acting in a panel on someone's behalf). While it says true the navigation item is gone and the page answers 403; the dock, the top-bar button, «Discuss in chat» and the real-time listener are not rendered; `ChatWindow` and `ChatDock` refuse every request (403); the person's broadcast channels are refused (outside any panel: when any chat panel is closed). `ChatManager::closed(?string $panelId)` for add-ons.
+- Upgrading: Composer bump only. Thanks to Twinded for the idea.
+
 ## v1.18.1 - 2026-12-02
 
 - Fixed: a deleted system message (Chat Pro) was still rendered as its notice; the window now shows «Message deleted» in its place.

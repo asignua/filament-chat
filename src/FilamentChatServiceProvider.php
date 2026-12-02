@@ -121,7 +121,7 @@ class FilamentChatServiceProvider extends PackageServiceProvider
             // (an archived or deactivated account loses it with the next auth request) — in any chat panel.
             Broadcast::channel(
                 ChatUpdated::CHANNEL.'{key}',
-                fn (Model $user, string $key): bool => ChatUsers::broadcastKey($user) === $key && $manager->mayChat($user),
+                fn (Model $user, string $key): bool => ChatUsers::broadcastKey($user) === $key && !$manager->closed() && $manager->mayChat($user),
                 $options,
             );
 
@@ -129,6 +129,7 @@ class FilamentChatServiceProvider extends PackageServiceProvider
             Broadcast::channel(
                 Tenancy::CHANNEL.'{tenant}.user.{key}',
                 fn (Model $user, string $tenant, string $key): bool => ChatUsers::broadcastKey($user) === $key
+                    && !$manager->closed()
                     && $manager->mayChat($user)
                     && $manager->inAnyPanel(fn (): bool => Tenancy::mayListen($user, $tenant)),
                 $options,

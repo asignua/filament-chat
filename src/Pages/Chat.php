@@ -34,6 +34,14 @@ class Chat extends Page
         return Heroicon::OutlinedChatBubbleLeftRight;
     }
 
+    /**
+     * Not while the panel's closedUsing() closes the chat: the navigation item is gone and the page answers 403.
+     */
+    public static function canAccess(): bool
+    {
+        return !app(ChatManager::class)->closed() && parent::canAccess();
+    }
+
     public static function getSlug(?Panel $panel = null): string
     {
         return ChatConfig::slug($panel?->getId());

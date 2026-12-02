@@ -379,6 +379,29 @@ final class ChatManager
     }
 
     /**
+     * Whether the chat is closed for this request ({@see FilamentChatPlugin::closedUsing()}):
+     * in that panel; null — the current panel, or, outside any panel (broadcast auth, a download), any chat panel.
+     */
+    public function closed(?string $panelId = null): bool
+    {
+        $panelId ??= Filament::getCurrentPanel()?->getId();
+
+        if ($panelId !== null && isset($this->panels[$panelId])) {
+            $closed = $this->panels[$panelId]->closedUsing;
+
+            return $closed !== null && $closed() === true;
+        }
+
+        foreach ($this->panels as $chat) {
+            if ($chat->closedUsing !== null && ($chat->closedUsing)() === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the person is among the people of that chat panel (its `->users()` query, any tenant); null — of any
      * chat panel (without one: the global config).
      */

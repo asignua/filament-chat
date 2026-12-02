@@ -55,6 +55,9 @@ class FilamentChatPlugin implements Plugin
     /** @var (Closure(Model, ?Model, ?Conversation=): bool)|null */
     protected ?Closure $hidePresence = null;
 
+    /** @var (Closure(): bool)|null */
+    protected ?Closure $closed = null;
+
     /** @var (Closure(): list<AllResources|ReferenceType>)|list<AllResources|ReferenceType> */
     protected array|Closure $references = [];
 
@@ -219,6 +222,22 @@ class FilamentChatPlugin implements Plugin
     public function hidePresenceUsing(Closure $hide): static
     {
         $this->hidePresence = $hide;
+
+        return $this;
+    }
+
+    /**
+     * Close the chat in this panel for the current request — e.g. while an admin acts in it on someone's behalf:
+     * fn (): bool, asked on each request. While it says true the navigation item is gone, the page answers 403, the dock,
+     * the top-bar button and the real-time listener are not rendered, the chat's Livewire components refuse their requests
+     * and the person's broadcast channels are refused; add-ons refuse theirs (Chat Pro: file downloads, typing).
+     * Outside any panel (broadcast auth, a download) the chat counts as closed when any chat panel's closure says so.
+     *
+     * @param (Closure(): bool)|null $closed
+     */
+    public function closedUsing(?Closure $closed): static
+    {
+        $this->closed = $closed;
 
         return $this;
     }
@@ -392,7 +411,7 @@ class FilamentChatPlugin implements Plugin
      *
      * @internal read by ChatManager::register()
      *
-     * @return array{modifyUsersQueryUsing: (Closure(Builder<Model>): mixed)|null, userNameUsing: (Closure(Model): string)|null, avatarUsing: (Closure(Model): ?string)|null, hidePresenceUsing: (Closure(Model, ?Model, ?Conversation=): bool)|null, resolveTenantUsing: (Closure(): mixed)|null, tenantUsersUsing: (Closure(Builder<Model>, mixed): mixed)|null, authorizeTenantChannelUsing: (Closure(Model, string): bool)|null}
+     * @return array{modifyUsersQueryUsing: (Closure(Builder<Model>): mixed)|null, userNameUsing: (Closure(Model): string)|null, avatarUsing: (Closure(Model): ?string)|null, hidePresenceUsing: (Closure(Model, ?Model, ?Conversation=): bool)|null, resolveTenantUsing: (Closure(): mixed)|null, tenantUsersUsing: (Closure(Builder<Model>, mixed): mixed)|null, authorizeTenantChannelUsing: (Closure(Model, string): bool)|null, closedUsing: (Closure(): bool)|null}
      */
     public function getClosures(): array
     {
@@ -404,6 +423,7 @@ class FilamentChatPlugin implements Plugin
             'resolveTenantUsing' => $this->resolveTenant,
             'tenantUsersUsing' => $this->tenantUsers,
             'authorizeTenantChannelUsing' => $this->authorizeTenantChannel,
+            'closedUsing' => $this->closed,
         ];
     }
 
@@ -509,14 +529,22 @@ class FilamentChatPlugin implements Plugin
             // Ours sit under `.fchat-scope`, so being later cannot hurt the host's own pages.
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => '<link rel="stylesheet" href="'
                 .e(FilamentAsset::getStyleHref(FilamentChatServiceProvider::STYLESHEET, FilamentChatServiceProvider::PACKAGE)).'" />')
-            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => !Tenancy::closed() && ChatConfig::dock() && ChatConfig::pinnable() ? view('filament-chat::hooks.pinned')->render() : '')
-            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => !Tenancy::closed() && ChatConfig::tabBadge() ? view('filament-chat::hooks.tab-badge')->render() : '')
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => Tenancy::closed() ? '' : view('filament-chat::hooks.echo')->render())
-            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => Tenancy::closed() ? '' : view('filament-chat::hooks.dock-button', ['dock' => ChatConfig::dock()])->render())
-            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => !Tenancy::closed() && ChatConfig::dock() ? view('filament-chat::hooks.dock-panel', ['pinnable' => ChatConfig::pinnable()])->render() : '');
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => !self::off() && ChatConfig::dock() && ChatConfig::pinnable() ? view('filament-chat::hooks.pinned')->render() : '')
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => !self::off() && ChatConfig::tabBadge() ? view('filament-chat::hooks.tab-badge')->render() : '')
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => self::off() ? '' : view('filament-chat::hooks.echo')->render())
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => self::off() ? '' : view('filament-chat::hooks.dock-button', ['dock' => ChatConfig::dock()])->render())
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => !self::off() && ChatConfig::dock() ? view('filament-chat::hooks.dock-panel', ['pinnable' => ChatConfig::pinnable()])->render() : '');
     }
 
     public function boot(Panel $panel): void {}
+
+    /**
+     * Nothing of the chat is rendered: no tenant resolves (fail-closed tenancy) or the panel's closedUsing() says so.
+     */
+    private static function off(): bool
+    {
+        return Tenancy::closed() || app(ChatManager::class)->closed();
+    }
 
     protected function set(string $key, mixed $value): static
     {
