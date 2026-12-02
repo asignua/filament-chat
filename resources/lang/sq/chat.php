@@ -38,6 +38,7 @@ return [
     'back' => 'Kthehu te bisedat',
     'you' => 'Ju',
     'unknown_user' => 'Përdorues i panjohur',
+    'system_author' => 'Sistemi',
     'load_older' => 'Shfaq mesazhet e mëparshme',
     'attach_record' => 'Bashkëngjit një regjistrim',
     'attachment' => 'Bashkëngjitje',

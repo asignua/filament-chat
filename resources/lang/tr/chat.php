@@ -38,6 +38,7 @@ return [
     'back' => 'Sohbetlere dön',
     'you' => 'Sen',
     'unknown_user' => 'Bilinmeyen kullanıcı',
+    'system_author' => 'Sistem',
     'load_older' => 'Önceki mesajları göster',
     'attach_record' => 'Kayıt ekle',
     'attachment' => 'Ek',

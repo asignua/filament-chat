@@ -38,6 +38,7 @@ return [
     'back' => 'Да размоў',
     'you' => 'Вы',
     'unknown_user' => 'Невядомы карыстальнік',
+    'system_author' => 'Сістэма',
     'load_older' => 'Паказаць раннія паведамленні',
     'attach_record' => 'Далучыць запіс',
     'attachment' => 'Далучэнне',

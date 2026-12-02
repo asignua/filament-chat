@@ -38,6 +38,7 @@ return [
     'back' => 'Tilbage til samtaler',
     'you' => 'Du',
     'unknown_user' => 'Ukendt bruger',
+    'system_author' => 'System',
     'load_older' => 'Vis tidligere beskeder',
     'attach_record' => 'Vedhæft en post',
     'attachment' => 'Vedhæftning',

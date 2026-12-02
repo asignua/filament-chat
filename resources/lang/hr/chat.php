@@ -38,6 +38,7 @@ return [
     'back' => 'Natrag na razgovore',
     'you' => 'Vi',
     'unknown_user' => 'Nepoznati korisnik',
+    'system_author' => 'Sustav',
     'load_older' => 'Prikaži starije poruke',
     'attach_record' => 'Priloži zapis',
     'attachment' => 'Privitak',

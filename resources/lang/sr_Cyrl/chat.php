@@ -38,6 +38,7 @@ return [
     'back' => 'Назад на разговоре',
     'you' => 'Ви',
     'unknown_user' => 'Непознат корисник',
+    'system_author' => 'Систем',
     'load_older' => 'Прикажи старије поруке',
     'attach_record' => 'Приложи запис',
     'attachment' => 'Прилог',

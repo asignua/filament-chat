@@ -38,6 +38,7 @@ return [
     'back' => 'Torna a les converses',
     'you' => 'Tu',
     'unknown_user' => 'Usuari desconegut',
+    'system_author' => 'Sistema',
     'load_older' => 'Mostra els missatges anteriors',
     'attach_record' => 'Adjunta un registre',
     'attachment' => 'Adjunt',

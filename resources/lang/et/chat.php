@@ -38,6 +38,7 @@ return [
     'back' => 'Tagasi vestluste juurde',
     'you' => 'Sina',
     'unknown_user' => 'Tundmatu kasutaja',
+    'system_author' => 'Süsteem',
     'load_older' => 'Näita varasemaid sõnumeid',
     'attach_record' => 'Lisa kirje',
     'attachment' => 'Manus',

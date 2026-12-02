@@ -179,6 +179,23 @@ final class ChatConfig
     }
 
     /**
+     * Whether the messages table has the `system` column (1.16) — system messages need it. Checked once per
+     * application instance.
+     */
+    public static function systemMessagesAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->systemColumn === null) {
+            $model = self::messageModel();
+            $manager->systemColumn = (new $model)->getConnection()->getSchemaBuilder()
+                ->hasColumn(self::table('messages'), 'system');
+        }
+
+        return $manager->systemColumn;
+    }
+
+    /**
      * Whether the participants table has the `last_read_at` column (1.5). Without it the read pointer moves as
      * before, only the time is not kept. Checked once per application instance.
      */

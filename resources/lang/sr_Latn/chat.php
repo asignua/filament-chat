@@ -38,6 +38,7 @@ return [
     'back' => 'Nazad na razgovore',
     'you' => 'Vi',
     'unknown_user' => 'Nepoznat korisnik',
+    'system_author' => 'Sistem',
     'load_older' => 'Prikaži starije poruke',
     'attach_record' => 'Priloži zapis',
     'attachment' => 'Prilog',

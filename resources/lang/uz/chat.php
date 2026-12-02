@@ -38,6 +38,7 @@ return [
     'back' => 'Suhbatlarga qaytish',
     'you' => 'Siz',
     'unknown_user' => 'Noma\'lum foydalanuvchi',
+    'system_author' => 'Tizim',
     'load_older' => 'Oldingi xabarlarni ko\'rsatish',
     'attach_record' => 'Yozuvni biriktirish',
     'attachment' => 'Biriktirma',

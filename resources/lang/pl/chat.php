@@ -38,6 +38,7 @@ return [
     'back' => 'Wróć do rozmów',
     'you' => 'Ty',
     'unknown_user' => 'Nieznany użytkownik',
+    'system_author' => 'System',
     'load_older' => 'Pokaż wcześniejsze wiadomości',
     'attach_record' => 'Dołącz rekord',
     'attachment' => 'Załącznik',

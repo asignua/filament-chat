@@ -8,7 +8,6 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Support\ChatManager;
-use Asignua\FilamentChat\Support\ChatUsers;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
 use Illuminate\Database\Eloquent\Model;
@@ -73,7 +72,7 @@ class MentionNotification extends Notification
      */
     public static function title(Conversation $conversation, Message $message, ?Model $viewer = null): string
     {
-        $who = e($message->author !== null ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user'));
+        $who = e($message->authorName());
 
         return $conversation->isMultiParty()
             ? __('filament-chat::chat.mention_group_title', ['who' => $who, 'title' => e(NewMessageNotification::conversationTitle($conversation, $viewer))])

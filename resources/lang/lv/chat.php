@@ -38,6 +38,7 @@ return [
     'back' => 'Atpakaļ uz sarunām',
     'you' => 'Jūs',
     'unknown_user' => 'Nezināms lietotājs',
+    'system_author' => 'Sistēma',
     'load_older' => 'Rādīt vecākas ziņas',
     'attach_record' => 'Pievienot ierakstu',
     'attachment' => 'Pielikums',

@@ -38,6 +38,7 @@ return [
     'back' => 'Söhbətlərə qayıt',
     'you' => 'Siz',
     'unknown_user' => 'Naməlum istifadəçi',
+    'system_author' => 'Sistem',
     'load_older' => 'Əvvəlki mesajları göstər',
     'attach_record' => 'Qeyd əlavə et',
     'attachment' => 'Əlavə',

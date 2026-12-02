@@ -38,6 +38,7 @@ return [
     'back' => 'До розмов',
     'you' => 'Ви',
     'unknown_user' => 'Користувач',
+    'system_author' => 'Система',
     'load_older' => 'Показати раніші повідомлення',
     'attach_record' => 'Прикріпити запис',
     'attachment' => 'Вкладення',

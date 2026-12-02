@@ -38,6 +38,7 @@ return [
     'back' => 'Vissza a beszélgetésekhez',
     'you' => 'Te',
     'unknown_user' => 'Ismeretlen felhasználó',
+    'system_author' => 'Rendszer',
     'load_older' => 'Korábbi üzenetek megjelenítése',
     'attach_record' => 'Rekord csatolása',
     'attachment' => 'Melléklet',

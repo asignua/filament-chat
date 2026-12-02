@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Models;
 use Asignua\FilamentChat\Concerns\HasPublicUlid;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
+use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ use Illuminate\Support\Str;
  * @property int|string|null $reference_id
  * @property int|null $reply_to_id
  * @property list<int|string>|null $mentions
+ * @property array<string, mixed>|null $system a system message: `key` (translation key) and `params`
  * @property Carbon|null $edited_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -53,6 +55,7 @@ class Message extends Model
     {
         return [
             'mentions' => 'array',
+            'system' => 'array',
             'edited_at' => 'datetime',
         ];
     }
@@ -86,6 +89,10 @@ class Message extends Model
      */
     public function preview(int $limit = 140): string
     {
+        if ($this->isSystem()) {
+            return Str::limit($this->systemText(), $limit);
+        }
+
         if (trim($this->body) !== '') {
             return Str::limit($this->body, $limit);
         }
@@ -93,6 +100,47 @@ class Message extends Model
         $type = app(ChatManager::class)->state()->references->get($this->reference_type);
 
         return '📎 '.($type?->getLabel() ?? __('filament-chat::chat.attachment'));
+    }
+
+    /**
+     * A message no person wrote ({@see \Asignua\FilamentChat\Services\ChatService::sendSystem()}): no author, a
+     * translation key and its parameters. Read from the loaded attributes, so it is false before the 1.16 migration.
+     */
+    public function isSystem(): bool
+    {
+        $system = array_key_exists('system', $this->getAttributes()) ? $this->system : null;
+
+        return $this->user_id === null && is_array($system) && is_string($system['key'] ?? null);
+    }
+
+    /**
+     * A system message's text in the current locale — each reader's, when the window or a bell is built for them.
+     * Another message: its body.
+     */
+    public function systemText(): string
+    {
+        if (!$this->isSystem()) {
+            return $this->body;
+        }
+
+        $system = (array) $this->system;
+        $params = is_array($system['params'] ?? null) ? $system['params'] : [];
+        $text = __((string) $system['key'], $params);
+
+        return is_string($text) ? $text : $this->body;
+    }
+
+    /**
+     * Who the message is from, for a feed, a toast or a bell: the author as the panel names them, «System» for a system
+     * message, «Unknown user» when the account is gone.
+     */
+    public function authorName(): string
+    {
+        if ($this->isSystem()) {
+            return __('filament-chat::chat.system_author');
+        }
+
+        return $this->author !== null ? ChatUsers::name($this->author) : __('filament-chat::chat.unknown_user');
     }
 
     public function isEdited(): bool

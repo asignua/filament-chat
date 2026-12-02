@@ -55,6 +55,9 @@ final class ChatManager
      */
     public ?bool $replyColumn = null;
 
+    /** Whether the messages table has `system` (1.16); null — not yet checked. */
+    public ?bool $systemColumn = null;
+
     /** Whether the participants table has `last_read_at` (see ChatConfig::readTimeAvailable()); null — not yet. */
     public ?bool $readTimeColumn = null;
 

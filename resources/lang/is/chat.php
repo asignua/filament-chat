@@ -38,6 +38,7 @@ return [
     'back' => 'Til baka í samtöl',
     'you' => 'Þú',
     'unknown_user' => 'Óþekktur notandi',
+    'system_author' => 'Kerfi',
     'load_older' => 'Sýna eldri skilaboð',
     'attach_record' => 'Hengja við færslu',
     'attachment' => 'Viðhengi',

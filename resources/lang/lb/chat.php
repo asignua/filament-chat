@@ -38,6 +38,7 @@ return [
     'back' => 'Zréck zu de Gespréicher',
     'you' => 'Dir',
     'unknown_user' => 'Onbekannte Benotzer',
+    'system_author' => 'System',
     'load_older' => 'Méi fréier Noriichten uweisen',
     'attach_record' => 'Daten uhänken',
     'attachment' => 'Unhang',

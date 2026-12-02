@@ -38,6 +38,7 @@ return [
     'back' => 'Itzuli elkarrizketetara',
     'you' => 'Zu',
     'unknown_user' => 'Erabiltzaile ezezaguna',
+    'system_author' => 'Sistema',
     'load_older' => 'Erakutsi lehenagoko mezuak',
     'attach_record' => 'Erantsi erregistro bat',
     'attachment' => 'Eranskina',

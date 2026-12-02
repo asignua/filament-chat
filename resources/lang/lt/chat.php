@@ -38,6 +38,7 @@ return [
     'back' => 'Atgal į pokalbius',
     'you' => 'Jūs',
     'unknown_user' => 'Nežinomas naudotojas',
+    'system_author' => 'Sistema',
     'load_older' => 'Rodyti ankstesnes žinutes',
     'attach_record' => 'Pridėti įrašą',
     'attachment' => 'Priedas',

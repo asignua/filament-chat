@@ -32,6 +32,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use LogicException;
 use Throwable;
 
 /**
@@ -139,6 +140,66 @@ class ChatService
         }
 
         // After the commit — and after the host's own transaction, if the call sits in one.
+        DB::afterCommit(static fn () => MessageSent::dispatch($message));
+
+        return $message;
+    }
+
+    /**
+     * A message no person wrote — a moderation notice, «The event was published» — shown to every reader in their own
+     * language: `$key` is a translation key (`'app.chat.published'`), `$params` its parameters (plain values, rendered as
+     * text). It counts as unread and rings the members like any first unread message (muted ones excepted); it has
+     * no author, so it is never theirs to edit or delete, and nobody joins by it. The body stores the text in the
+     * app's locale, for search and exports. Needs the `add_system_to_filament_chat_messages` migration (1.16).
+     *
+     * @param array<string, scalar|null> $params
+     *
+     * @throws LogicException without the migration
+     */
+    public function sendSystem(Conversation $conversation, string $key, array $params = [], bool $notify = true): Message
+    {
+        if (!ChatConfig::systemMessagesAvailable()) {
+            throw new LogicException('System messages need the add_system_to_filament_chat_messages migration (php artisan filament-chat:install).');
+        }
+
+        $this->ensureInTenant($conversation);
+
+        $message = DB::transaction(function () use ($conversation, $key, $params): Message {
+            $model = ChatConfig::messageModel();
+            $message = new $model;
+            $message->conversation_id = $conversation->id;
+            $message->user_id = null;
+            $message->system = ['key' => $key, 'params' => $params];
+            $text = __($key, $params, (string) config('app.locale'));
+            $message->body = is_string($text) ? $text : $key;
+            $message->save();
+
+            $this->conversations->touchLastMessage($conversation, $message);
+
+            return $message;
+        });
+
+        $members = $this->conversations->activeMembers($conversation);
+
+        $this->broadcast(
+            $conversation,
+            array_values(RecordAccess::filter($conversation, $members, RecordAccess::LIST)->map(fn (Model $member): string => ChatUsers::broadcastKey($member))->all()),
+            $message,
+        );
+
+        if ($notify && ChatConfig::databaseNotifications()) {
+            $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
+            $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
+            $muted = $this->conversations->mutedMemberIds($conversation);
+
+            foreach ($members as $member) {
+                if (Keys::in($member->getKey(), $belonging) && !Keys::in($member->getKey(), $muted) && method_exists($member, 'notify')
+                    && $this->conversations->unreadIn($conversation, $member) === 1) {
+                    $member->notify(new NewMessageNotification($conversation, $message));
+                }
+            }
+        }
+
         DB::afterCommit(static fn () => MessageSent::dispatch($message));
 
         return $message;

@@ -38,6 +38,7 @@ return [
     'back' => 'Zurück zu den Unterhaltungen',
     'you' => 'Du',
     'unknown_user' => 'Unbekannter Benutzer',
+    'system_author' => 'System',
     'load_older' => 'Frühere Nachrichten anzeigen',
     'attach_record' => 'Datensatz anhängen',
     'attachment' => 'Anhang',

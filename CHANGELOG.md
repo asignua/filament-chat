@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.16.0 - 2026-12-02
+
+- New: system messages. `ChatService::sendSystem($conversation, $key, $params = [], notify: true)` stores a message with no author, a translation key and its parameters (new optional migration `add_system_to_filament_chat_messages`). The window shows it as a centred notice in each reader's language; the list, the bell and the toast show its text, from «System» (new string `system_author` in all 47 languages). It counts as unread and rings like any first unread message; nobody joins by it or can edit it. The body keeps the text in the app's locale, for search and exports. `Message::isSystem()`, `systemText()`, `authorName()`.
+- Upgrading: Composer bump; publish and run the new migration only if you send system messages. Thanks to Twinded for the idea.
+
 ## v1.15.0 - 2026-12-02
 
 - Fixed: a bell (new message, mention) was built in the sender's context: with several chat panels it named the author as the sender's panel does (its `userName()`), not the recipient's. It is now built in the recipient's panel (`ChatManager::asRecipient()`, also for add-ons). The language was already the recipient's when the user model implements `HasLocalePreference`.

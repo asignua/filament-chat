@@ -38,6 +38,7 @@ return [
     'back' => 'Söhbetdeşliklere gaýtmak',
     'you' => 'Siz',
     'unknown_user' => 'Näbelli ulanyjy',
+    'system_author' => 'Ulgam',
     'load_older' => 'Öňki habarlary görkezmek',
     'attach_record' => 'Ýazgyny goşmak',
     'attachment' => 'Goşundy',

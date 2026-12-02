@@ -38,6 +38,7 @@ return [
     'back' => 'Ar ais chuig na comhráite',
     'you' => 'Tú',
     'unknown_user' => 'Úsáideoir anaithnid',
+    'system_author' => 'Córas',
     'load_older' => 'Taispeáin teachtaireachtaí níos luaithe',
     'attach_record' => 'Ceangail taifead',
     'attachment' => 'Ceangaltán',

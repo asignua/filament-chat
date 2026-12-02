@@ -38,6 +38,7 @@ return [
     'back' => 'Tillbaka till konversationer',
     'you' => 'Du',
     'unknown_user' => 'Okänd användare',
+    'system_author' => 'System',
     'load_older' => 'Visa tidigare meddelanden',
     'attach_record' => 'Bifoga en post',
     'attachment' => 'Bilaga',

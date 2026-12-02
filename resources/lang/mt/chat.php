@@ -38,6 +38,7 @@ return [
     'back' => 'Lura għall-konversazzjonijiet',
     'you' => 'Int',
     'unknown_user' => 'Utent mhux magħruf',
+    'system_author' => 'Sistema',
     'load_older' => 'Uri messaġġi eqdem',
     'attach_record' => 'Waħħal rekord',
     'attachment' => 'Anness',

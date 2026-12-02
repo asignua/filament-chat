@@ -501,6 +501,16 @@ php artisan vendor:publish --tag=filament-chat-translations
 Translated the chat into your language? A pull request with `resources/lang/{locale}/chat.php` is
 very welcome.
 
+## Upgrading to 1.16
+
+Nothing is required. System messages ([Writing from your code](#writing-from-your-code)) need one optional migration,
+`add_system_to_filament_chat_messages` (a nullable `system` JSON column on the messages table):
+
+```bash
+php artisan vendor:publish --tag=filament-chat-migrations   # the migrations you already have are kept
+php artisan migrate
+```
+
 ## Upgrading to 1.12
 
 Nothing is required: a host with one panel and no record conversations works as before. 1.12 adds two optional
@@ -748,6 +758,16 @@ $chat->send($conversation, $colleague, MessageData::fromArray([
     'body' => 'Done',
     'reply_to' => $message->ulid,
 ]));
+```
+
+**System messages** have no author: a translation key and its parameters, shown to every reader in their own language as a
+centred notice (no bubble, no actions). They count as unread and ring the members like any first unread message (pass
+`notify: false` not to); nobody joins by one, and nobody can edit it. The body keeps the text in the app's locale, for search and
+exports. They need the optional `add_system_to_filament_chat_messages` migration ([Upgrading to 1.16](#upgrading-to-116)).
+
+```php
+// lang/en/moderation.php: 'published' => 'The event :title was published.'
+$chat->sendSystem($conversation, 'moderation.published', ['title' => $event->title]);
 ```
 
 Always go through `ChatService` — it stores mentions, broadcasts and notifies, and checks membership

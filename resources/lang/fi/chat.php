@@ -38,6 +38,7 @@ return [
     'back' => 'Takaisin keskusteluihin',
     'you' => 'Sinä',
     'unknown_user' => 'Tuntematon käyttäjä',
+    'system_author' => 'Järjestelmä',
     'load_older' => 'Näytä aiemmat viestit',
     'attach_record' => 'Liitä tietue',
     'attachment' => 'Liite',

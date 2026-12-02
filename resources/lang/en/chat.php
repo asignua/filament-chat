@@ -38,6 +38,7 @@ return [
     'back' => 'Back to conversations',
     'you' => 'You',
     'unknown_user' => 'Unknown user',
+    'system_author' => 'System',
     'load_older' => 'Show earlier messages',
     'attach_record' => 'Attach a record',
     'attachment' => 'Attachment',

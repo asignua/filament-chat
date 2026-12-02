@@ -38,6 +38,7 @@ return [
     'back' => 'Voltar às conversas',
     'you' => 'Você',
     'unknown_user' => 'Usuário desconhecido',
+    'system_author' => 'Sistema',
     'load_older' => 'Mostrar mensagens anteriores',
     'attach_record' => 'Anexar um registro',
     'attachment' => 'Anexo',

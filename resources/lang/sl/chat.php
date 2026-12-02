@@ -38,6 +38,7 @@ return [
     'back' => 'Nazaj na pogovore',
     'you' => 'Vi',
     'unknown_user' => 'Neznan uporabnik',
+    'system_author' => 'Sistem',
     'load_older' => 'Pokaži starejša sporočila',
     'attach_record' => 'Priloži zapis',
     'attachment' => 'Priponka',

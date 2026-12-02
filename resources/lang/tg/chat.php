@@ -38,6 +38,7 @@ return [
     'back' => 'Ба сӯҳбатҳо',
     'you' => 'Шумо',
     'unknown_user' => 'Корбари номаълум',
+    'system_author' => 'Система',
     'load_older' => 'Нишон додани паёмҳои пештар',
     'attach_record' => 'Замима кардани сабт',
     'attachment' => 'Замима',

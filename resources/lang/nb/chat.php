@@ -38,6 +38,7 @@ return [
     'back' => 'Tilbake til samtaler',
     'you' => 'Du',
     'unknown_user' => 'Ukjent bruker',
+    'system_author' => 'System',
     'load_older' => 'Vis tidligere meldinger',
     'attach_record' => 'Legg ved en post',
     'attachment' => 'Vedlegg',

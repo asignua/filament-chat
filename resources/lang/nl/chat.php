@@ -38,6 +38,7 @@ return [
     'back' => 'Terug naar gesprekken',
     'you' => 'Jij',
     'unknown_user' => 'Onbekende gebruiker',
+    'system_author' => 'Systeem',
     'load_older' => 'Eerdere berichten tonen',
     'attach_record' => 'Record bijvoegen',
     'attachment' => 'Bijlage',

@@ -38,6 +38,7 @@ return [
     'back' => 'بازگشت به گفتگوها',
     'you' => 'شما',
     'unknown_user' => 'کاربر ناشناس',
+    'system_author' => 'سیستم',
     'load_older' => 'نمایش پیام‌های قدیمی‌تر',
     'attach_record' => 'پیوست کردن یک رکورد',
     'attachment' => 'پیوست',

@@ -193,6 +193,7 @@ notifications) — never `Message::create()`:
 ```php
 $chat = app(ChatService::class);
 $c = $chat->startDirect($from, $to);                 // or ->createGroup(new GroupData('Title', [$id, ...]), $creator)
+$chat->sendSystem($c, 'moderation.published', ['title' => $t]); // no author, shown in each reader's language (migration add_system_…)
 // startDirect() asks Gate 'startDirect' (ConversationPolicy::START_DIRECT) with $to — a Gate::before() no blocks it
 $chat->send($c, $from, MessageData::fromArray(['body' => 'Hi @Olga Green', 'reference_type' => 'order', 'reference_id' => 42]));
 $chat->send($c, $to, MessageData::fromArray(['body' => 'Done', 'reply_to' => $message->ulid])); // a reply; a message of another conversation is dropped

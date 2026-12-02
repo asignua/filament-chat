@@ -38,6 +38,7 @@ return [
     'back' => 'Înapoi la conversații',
     'you' => 'Dvs.',
     'unknown_user' => 'Utilizator necunoscut',
+    'system_author' => 'Sistem',
     'load_older' => 'Afișează mesajele anterioare',
     'attach_record' => 'Atașează o înregistrare',
     'attachment' => 'Atașament',

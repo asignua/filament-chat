@@ -38,6 +38,7 @@ return [
     'back' => 'Zpět na konverzace',
     'you' => 'Vy',
     'unknown_user' => 'Neznámý uživatel',
+    'system_author' => 'Systém',
     'load_older' => 'Zobrazit starší zprávy',
     'attach_record' => 'Připojit záznam',
     'attachment' => 'Příloha',
