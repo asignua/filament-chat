@@ -334,6 +334,28 @@ final class ChatManager
     }
 
     /**
+     * Run code as the recipient sees the conversation: in the chat panel it belongs to for them
+     * ({@see self::forConversation()}) — their panel's userName(), icon and references, not the sender's. A bell is built
+     * in the sender's request; with one chat panel (or none) the code just runs.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return T
+     */
+    public function asRecipient(Conversation $conversation, ?Model $recipient, Closure $callback): mixed
+    {
+        if ($recipient === null || count($this->panels) <= 1) {
+            return $callback();
+        }
+
+        $panelId = $this->forConversation($conversation, $recipient)?->panelId;
+
+        return $panelId !== null ? $this->withPanel($panelId, $callback) : $callback();
+    }
+
+    /**
      * Whether the check holds as any chat panel (run with it current); without a chat panel — as it stands.
      *
      * @param Closure(): bool $check

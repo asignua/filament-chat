@@ -63,6 +63,7 @@ return [
     'message' => 'Besked',
     'sent' => 'Sendt til chatten',
     'error_self' => 'Du kan ikke starte en samtale med dig selv.',
+    'error_cannot_start' => 'Du kan ikke starte en samtale med denne person.',
     'error_not_group' => 'Dette er ikke en gruppesamtale.',
     'error_title' => 'Angiv et gruppenavn.',
     'error_members' => 'En gruppe skal have mindst ét medlem ud over dig.',

@@ -63,6 +63,7 @@ return [
     'message' => 'Wiadomość',
     'sent' => 'Wysłano na czat',
     'error_self' => 'Nie możesz rozpocząć rozmowy z samym sobą.',
+    'error_cannot_start' => 'Nie możesz rozpocząć rozmowy z tą osobą.',
     'error_not_group' => 'To nie jest rozmowa grupowa.',
     'error_title' => 'Podaj nazwę grupy.',
     'error_members' => 'Grupa potrzebuje co najmniej jednego członka oprócz ciebie.',

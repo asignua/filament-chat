@@ -362,8 +362,15 @@ class ChatService
         return true;
     }
 
+    /**
+     * @throws InvalidArgumentException when the Gate refuses `startDirect` with that person (ConversationPolicy::START_DIRECT)
+     */
     public function startDirect(Model $me, Model $other): Conversation
     {
+        if (!Gate::forUser($me)->allows(ConversationPolicy::START_DIRECT, [ChatConfig::conversationModel(), $other])) {
+            throw new InvalidArgumentException(__('filament-chat::chat.error_cannot_start'));
+        }
+
         return $this->conversations->findOrCreateDirect($me, $other);
     }
 

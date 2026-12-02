@@ -63,6 +63,7 @@ return [
     'message' => 'Xabar',
     'sent' => 'Chatga yuborildi',
     'error_self' => 'O\'zingiz bilan suhbat boshlab bo\'lmaydi.',
+    'error_cannot_start' => 'Bu odam bilan suhbat boshlab bo\'lmaydi.',
     'error_not_group' => 'Bu guruh suhbati emas.',
     'error_title' => 'Guruh nomini kiriting.',
     'error_members' => 'Guruhda sizdan tashqari kamida yana bitta a\'zo bo\'lishi kerak.',

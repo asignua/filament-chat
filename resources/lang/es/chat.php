@@ -63,6 +63,7 @@ return [
     'message' => 'Mensaje',
     'sent' => 'Enviado al chat',
     'error_self' => 'No puedes iniciar una conversación contigo mismo.',
+    'error_cannot_start' => 'No puedes iniciar una conversación con esta persona.',
     'error_not_group' => 'Esta no es una conversación de grupo.',
     'error_title' => 'Escribe un nombre para el grupo.',
     'error_members' => 'Un grupo necesita al menos otro miembro además de ti.',

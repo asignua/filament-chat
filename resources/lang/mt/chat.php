@@ -63,6 +63,7 @@ return [
     'message' => 'Messaġġ',
     'sent' => 'Intbagħat fiċ-chat',
     'error_self' => 'Ma tistax tibda konversazzjoni miegħek innifsek.',
+    'error_cannot_start' => 'Ma tistax tibda konversazzjoni ma\' din il-persuna.',
     'error_not_group' => 'Din mhijiex konversazzjoni ta\' grupp.',
     'error_title' => 'Daħħal isem għall-grupp.',
     'error_members' => 'Grupp jeħtieġ talanqas membru ieħor minbarra int.',

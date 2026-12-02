@@ -63,6 +63,7 @@ return [
     'message' => 'Poruka',
     'sent' => 'Poslano u chat',
     'error_self' => 'Ne možete započeti razgovor sami sa sobom.',
+    'error_cannot_start' => 'Ne možete započeti razgovor s ovom osobom.',
     'error_not_group' => 'Ovo nije grupni razgovor.',
     'error_title' => 'Unesite naziv grupe.',
     'error_members' => 'Grupa treba imati barem još jednog člana osim vas.',

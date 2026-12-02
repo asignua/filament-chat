@@ -63,6 +63,7 @@ return [
     'message' => 'Melding',
     'sent' => 'Sendt til chatten',
     'error_self' => 'Du kan ikke starte en samtale med deg selv.',
+    'error_cannot_start' => 'Du kan ikke starte en samtale med denne personen.',
     'error_not_group' => 'Dette er ikke en gruppesamtale.',
     'error_title' => 'Skriv inn et gruppenavn.',
     'error_members' => 'En gruppe må ha minst ett medlem i tillegg til deg.',

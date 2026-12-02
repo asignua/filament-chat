@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Notifications;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Pages\Chat;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
@@ -37,6 +38,18 @@ class MentionNotification extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
+        $recipient = $notifiable instanceof Model ? $notifiable : null;
+
+        // Built as the recipient sees it: their panel's names and references (the locale is theirs already —
+        // Laravel sends in the notifiable's HasLocalePreference::preferredLocale()).
+        return app(ChatManager::class)->asRecipient($this->conversation, $recipient, fn (): array => $this->build($notifiable));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function build(object $notifiable): array
+    {
         return PanelNotification::make()
             ->title(self::title($this->conversation, $this->message, $notifiable instanceof Model ? $notifiable : null))
             ->body(NewMessageNotification::body($this->message))
@@ -63,7 +76,7 @@ class MentionNotification extends Notification
         $who = e($message->author !== null ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user'));
 
         return $conversation->isMultiParty()
-            ? __('filament-chat::chat.mention_group_title', ['who' => $who, 'title' => e($conversation->isRecord() ? $conversation->subjectTitle($viewer) : (string) $conversation->title)])
+            ? __('filament-chat::chat.mention_group_title', ['who' => $who, 'title' => e(NewMessageNotification::conversationTitle($conversation, $viewer))])
             : __('filament-chat::chat.mention_title', ['who' => $who]);
     }
 }

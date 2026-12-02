@@ -63,6 +63,7 @@ return [
     'message' => 'Messaggio',
     'sent' => 'Inviato in chat',
     'error_self' => 'Non puoi avviare una conversazione con te stesso.',
+    'error_cannot_start' => 'Non puoi avviare una conversazione con questa persona.',
     'error_not_group' => 'Questa non è una conversazione di gruppo.',
     'error_title' => 'Inserisci il nome del gruppo.',
     'error_members' => 'Un gruppo ha bisogno di almeno un altro membro oltre a te.',

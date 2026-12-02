@@ -472,11 +472,15 @@ class ConversationRepository
                 ->where('type', '!=', ConversationType::Record)
                 ->orWhereHas('participants', fn (Builder $query): Builder => $query->where('user_id', $user->getKey())->whereNull('left_at'))))
             ->when($words !== [], function (Builder $query) use ($words, $user, $columns): void {
+                $model = ChatConfig::conversationModel();
+
                 foreach ($words as $word) {
                     $like = '%'.$word.'%';
+                    $titles = $model::titlesMatching($word, $user);
 
                     $query->where(fn (Builder $any): Builder => $any
                         ->whereLike('title', $like)
+                        ->when($titles !== [], fn (Builder $any): Builder => $any->orWhereIn('title', $titles))
                         ->when($columns !== [], fn (Builder $any): Builder => $any->orWhereHas('participants.user', fn (Builder $users): Builder => $users
                             ->whereKeyNot($user->getKey())
                             ->where(function (Builder $name) use ($columns, $like): void {

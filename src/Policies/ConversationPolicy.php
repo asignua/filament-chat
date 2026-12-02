@@ -31,6 +31,9 @@ class ConversationPolicy
     /** Ability: mute / unmute the conversation for oneself. */
     public const string MUTE = 'mute';
 
+    /** Ability: start (or reopen) a direct conversation — `Gate::allows('startDirect', [Conversation::class, $other])`. */
+    public const string START_DIRECT = 'startDirect';
+
     public function __construct(private readonly ConversationRepository $conversations) {}
 
     public function viewAny(Model $user): bool
@@ -50,6 +53,16 @@ class ConversationPolicy
     }
 
     public function create(Model $user): bool
+    {
+        return true;
+    }
+
+    /**
+     * Whether `$user` may start a direct conversation — with `$other`, or at all (null: whether to offer «New
+     * conversation»). Always yes here; a host says no with `Gate::before()` or a policy of its own, and
+     * ChatService::startDirect() asks it for every caller.
+     */
+    public function startDirect(Model $user, ?Model $other = null): bool
     {
         return true;
     }

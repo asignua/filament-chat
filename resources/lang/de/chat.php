@@ -63,6 +63,7 @@ return [
     'message' => 'Nachricht',
     'sent' => 'An den Chat gesendet',
     'error_self' => 'Du kannst keine Unterhaltung mit dir selbst beginnen.',
+    'error_cannot_start' => 'Du kannst mit dieser Person keine Unterhaltung beginnen.',
     'error_not_group' => 'Dies ist keine Gruppenunterhaltung.',
     'error_title' => 'Gib einen Gruppennamen ein.',
     'error_members' => 'Eine Gruppe braucht außer dir mindestens ein weiteres Mitglied.',

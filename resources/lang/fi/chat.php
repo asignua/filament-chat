@@ -63,6 +63,7 @@ return [
     'message' => 'Viesti',
     'sent' => 'Lähetetty chattiin',
     'error_self' => 'Et voi aloittaa keskustelua itsesi kanssa.',
+    'error_cannot_start' => 'Et voi aloittaa keskustelua tämän henkilön kanssa.',
     'error_not_group' => 'Tämä ei ole ryhmäkeskustelu.',
     'error_title' => 'Anna ryhmän nimi.',
     'error_members' => 'Ryhmässä on oltava sinun lisäksesi vähintään yksi jäsen.',

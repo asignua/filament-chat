@@ -86,6 +86,18 @@ class Conversation extends Model
     }
 
     /**
+     * Stored group titles that should also match a search word — for a model whose titleFor() translates titles: the
+     * search runs on the stored title, so return the stored values whose shown title contains `$word` (e.g. a
+     * translation key, or the French original of «Moderation»). Asked once per word of a search; none by default.
+     *
+     * @return list<string>
+     */
+    public static function titlesMatching(string $word, Model $viewer): array
+    {
+        return [];
+    }
+
+    /**
      * How a viewer sees the conversation: a group by its title, a record one by
      * the record's title as that viewer may see it, a direct one by the other
      * person's name. Expects `participants.user` to be loaded.

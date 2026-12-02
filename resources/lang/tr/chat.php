@@ -63,6 +63,7 @@ return [
     'message' => 'Mesaj',
     'sent' => 'Sohbete gönderildi',
     'error_self' => 'Kendinle sohbet başlatamazsın.',
+    'error_cannot_start' => 'Bu kişiyle sohbet başlatamazsın.',
     'error_not_group' => 'Bu bir grup sohbeti değil.',
     'error_title' => 'Bir grup adı gir.',
     'error_members' => 'Bir grupta senden başka en az bir üye olmalı.',

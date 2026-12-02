@@ -214,7 +214,9 @@ Switching a feature off never deletes data.
 | `ui.slug` | `->slug('messages')` | `chat` |
 | `ui.navigation.group` / `.sort` / `.icon` | `->navigationGroup()` / `->navigationSort()` / `->navigationIcon()` | `null` / `90` / chat bubbles |
 
-`->navigationGroup()` and `->navigationIcon()` also accept enums and closures (translated group names).
+`->navigationGroup()` and `->navigationIcon()` also accept enums and closures (translated group names); `->navigationIcon(null)`
+leaves the item without an icon. `->navigationBadgeColor('primary')` (a colour name, a palette or a closure) colours the unread
+badge, `danger` by default.
 
 ## Record references
 
@@ -456,6 +458,10 @@ subscribes. An existing `window.Echo` is never replaced.
 
 A person who muted a conversation gets neither for its messages, except the bell for a mention.
 
+A bell is written in the sender's request but built as its **recipient** sees the conversation: in the recipient's chat panel (its
+`userName()`, its references), with the group title from `Conversation::titleFor($recipient)`, and in the recipient's language when
+your user model implements Laravel's `HasLocalePreference` (`preferredLocale()`).
+
 ## Translations
 
 The chat follows your app's locale and ships with English, Ukrainian, German, Spanish, French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Persian and — from this release — Albanian, Armenian, Azerbaijani, Basque, Belarusian, Bosnian, Bulgarian, Catalan, Croatian, Czech, Danish, Estonian, Finnish, Georgian, Greek, Hungarian, Icelandic, Irish, Kazakh, Kyrgyz, Latvian, Lithuanian, Luxembourgish, Macedonian, Maltese, Norwegian (Bokmål), Portuguese, Romanian, Serbian (Latin and Cyrillic), Slovak, Slovenian, Swedish, Tajik, Turkmen and Uzbek. The translations were
@@ -678,7 +684,7 @@ being able to see the record: without an add-on only participants see it.
 
 ### Your own models and tables
 
-Swap any model for a subclass and rename the tables **before** running the migration:
+Swap any model for a subclass and rename the tables **before** running the migration (the models can be swapped any time):
 
 ```php
 'models' => [
@@ -689,6 +695,22 @@ Swap any model for a subclass and rename the tables **before** running the migra
     'conversations' => 'chat_conversations',
     // participants, messages, reactions
 ],
+```
+
+A conversation subclass can show its titles differently, e.g. translate the titles of groups your code creates: override
+`titleFor(Model $viewer)` (the list, the header and the bells use it) and, so that the search finds the shown title too,
+`titlesMatching(string $word, Model $viewer)`, which returns the stored titles whose shown title contains the word:
+
+```php
+public function titleFor(Model $viewer): string
+{
+    return $this->isGroup() && $this->title === 'moderation' ? __('app.moderation') : parent::titleFor($viewer);
+}
+
+public static function titlesMatching(string $word, Model $viewer): array
+{
+    return str_contains(mb_strtolower(__('app.moderation')), mb_strtolower($word)) ? ['moderation'] : [];
+}
 ```
 
 ### An audit trail
@@ -741,6 +763,14 @@ $chat->updateGroup($conversation, GroupData::fromArray($data));
 
 abort_unless(Gate::allows(ConversationPolicy::LEAVE, $conversation), 403);
 $chat->leave($conversation, auth()->user());
+```
+
+`startDirect()` does check: it asks the Gate for `ConversationPolicy::START_DIRECT` (`startDirect`) with the other person and
+throws when the answer is no. It is always yes in the chat itself; say no from a `Gate::before()` (or your own conversation
+policy). Asked without a person, the same ability decides whether the window offers «New conversation»:
+
+```php
+Gate::before(fn ($user, string $ability) => $ability === ConversationPolicy::START_DIRECT && $user->isOrganisation() ? false : null);
 ```
 
 ## Extending

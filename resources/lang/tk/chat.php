@@ -63,6 +63,7 @@ return [
     'message' => 'Habar',
     'sent' => 'Çata iberildi',
     'error_self' => 'Özüňiz bilen söhbetdeşlik başlap bolmaýar.',
+    'error_cannot_start' => 'Bu adam bilen söhbetdeşlik başlap bolmaýar.',
     'error_not_group' => 'Bu toparlaýyn söhbetdeşlik däl.',
     'error_title' => 'Toparyň adyny giriziň.',
     'error_members' => 'Toparda sizden başga azyndan bir agza bolmaly.',

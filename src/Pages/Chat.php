@@ -41,7 +41,13 @@ class Chat extends Page
 
     public static function getNavigationIcon(): string|BackedEnum|null
     {
-        return self::plugin()?->getNavigationIcon() ?? self::icon();
+        $plugin = self::plugin();
+
+        if ($plugin !== null && !$plugin->hasNavigationIcon()) {
+            return null;
+        }
+
+        return $plugin?->getNavigationIcon() ?? self::icon();
     }
 
     public static function getNavigationGroup(): string|UnitEnum|null
@@ -77,9 +83,12 @@ class Chat extends Page
         return $count > 0 ? (string) $count : null;
     }
 
-    public static function getNavigationBadgeColor(): string
+    /**
+     * @return array<int|string, int|string>|string
+     */
+    public static function getNavigationBadgeColor(): string|array
     {
-        return 'danger';
+        return self::plugin()?->getNavigationBadgeColor() ?? 'danger';
     }
 
     /**

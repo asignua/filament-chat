@@ -63,6 +63,7 @@ return [
     'message' => 'Bericht',
     'sent' => 'Naar de chat verstuurd',
     'error_self' => 'Je kunt geen gesprek met jezelf beginnen.',
+    'error_cannot_start' => 'Je kunt geen gesprek met deze persoon beginnen.',
     'error_not_group' => 'Dit is geen groepsgesprek.',
     'error_title' => 'Vul een groepsnaam in.',
     'error_members' => 'Een groep heeft naast jou minstens één ander lid nodig.',

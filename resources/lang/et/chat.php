@@ -63,6 +63,7 @@ return [
     'message' => 'Sõnum',
     'sent' => 'Vestlusesse saadetud',
     'error_self' => 'Iseendaga vestlust alustada ei saa.',
+    'error_cannot_start' => 'Selle inimesega vestlust alustada ei saa.',
     'error_not_group' => 'See ei ole grupivestlus.',
     'error_title' => 'Sisesta grupi nimi.',
     'error_members' => 'Grupis peab sinu kõrval olema vähemalt üks liige.',

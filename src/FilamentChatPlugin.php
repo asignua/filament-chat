@@ -69,6 +69,12 @@ class FilamentChatPlugin implements Plugin
 
     protected string|BackedEnum|Closure|null $navigationIcon = null;
 
+    /** Whether navigationIcon() was called — then null means no icon, not the default one. */
+    protected bool $navigationIconSet = false;
+
+    /** @var array<int|string, int|string>|Closure|string|null */
+    protected string|array|Closure|null $navigationBadgeColor = null;
+
     protected string|UnitEnum|Closure|null $navigationGroup = null;
 
     /**
@@ -416,8 +422,32 @@ class FilamentChatPlugin implements Plugin
     public function navigationIcon(string|BackedEnum|Closure|null $icon): static
     {
         $this->navigationIcon = $icon;
+        $this->navigationIconSet = true;
 
         return $this;
+    }
+
+    /**
+     * The colour of the unread badge in the navigation (`danger` by default): a Filament colour name or palette;
+     * a closure is resolved per request.
+     *
+     * @param array<int|string, int|string>|Closure|string|null $color
+     */
+    public function navigationBadgeColor(string|array|Closure|null $color): static
+    {
+        $this->navigationBadgeColor = $color;
+
+        return $this;
+    }
+
+    /**
+     * @return array<int|string, int|string>|string
+     */
+    public function getNavigationBadgeColor(): string|array
+    {
+        $color = value($this->navigationBadgeColor);
+
+        return is_string($color) && $color !== '' || is_array($color) && $color !== [] ? $color : 'danger';
     }
 
     /**
@@ -439,7 +469,17 @@ class FilamentChatPlugin implements Plugin
     {
         $icon = value($this->navigationIcon);
 
-        return is_string($icon) || $icon instanceof BackedEnum ? $icon : ChatConfig::navigationIcon();
+        return is_string($icon) && $icon !== '' || $icon instanceof BackedEnum ? $icon : ChatConfig::navigationIcon();
+    }
+
+    /**
+     * False after navigationIcon(null) (or ''): the navigation item has no icon at all.
+     */
+    public function hasNavigationIcon(): bool
+    {
+        $icon = value($this->navigationIcon);
+
+        return !$this->navigationIconSet || ($icon !== null && $icon !== '');
     }
 
     public function getNavigationGroup(): string|UnitEnum|null

@@ -63,6 +63,7 @@ return [
     'message' => 'Skilaboð',
     'sent' => 'Sent í spjallið',
     'error_self' => 'Þú getur ekki hafið samtal við sjálfan þig.',
+    'error_cannot_start' => 'Þú getur ekki hafið samtal við þennan einstakling.',
     'error_not_group' => 'Þetta er ekki hópsamtal.',
     'error_title' => 'Sláðu inn heiti hóps.',
     'error_members' => 'Hópur þarf að hafa að minnsta kosti einn annan meðlim auk þín.',

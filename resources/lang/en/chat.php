@@ -63,6 +63,7 @@ return [
     'message' => 'Message',
     'sent' => 'Sent to chat',
     'error_self' => 'You cannot start a conversation with yourself.',
+    'error_cannot_start' => 'You cannot start a conversation with this person.',
     'error_not_group' => 'This is not a group conversation.',
     'error_title' => 'Enter a group name.',
     'error_members' => 'A group needs at least one more member besides you.',

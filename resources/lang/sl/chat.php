@@ -63,6 +63,7 @@ return [
     'message' => 'Sporočilo',
     'sent' => 'Poslano v klepet',
     'error_self' => 'Pogovora ne morete začeti sami s seboj.',
+    'error_cannot_start' => 'S to osebo ne morete začeti pogovora.',
     'error_not_group' => 'To ni skupinski pogovor.',
     'error_title' => 'Vnesite ime skupine.',
     'error_members' => 'Skupina potrebuje poleg vas še vsaj enega člana.',

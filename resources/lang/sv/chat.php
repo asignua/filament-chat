@@ -63,6 +63,7 @@ return [
     'message' => 'Meddelande',
     'sent' => 'Skickat till chatten',
     'error_self' => 'Du kan inte starta en konversation med dig själv.',
+    'error_cannot_start' => 'Du kan inte starta en konversation med den här personen.',
     'error_not_group' => 'Det här är inte en gruppkonversation.',
     'error_title' => 'Ange ett gruppnamn.',
     'error_members' => 'En grupp behöver minst en medlem till förutom dig.',

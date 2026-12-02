@@ -63,6 +63,7 @@ return [
     'message' => 'Noriicht',
     'sent' => 'Am Chat geschéckt',
     'error_self' => 'Dir kënnt kee Gespréich mat Iech selwer ufänken.',
+    'error_cannot_start' => 'Dir kënnt mat dëser Persoun kee Gespréich ufänken.',
     'error_not_group' => 'Dëst ass kee Gruppegespréich.',
     'error_title' => 'Gitt en Numm fir d\'Grupp un.',
     'error_members' => 'Eng Grupp brauch op d\'mannst ee weidere Member nieft Iech.',

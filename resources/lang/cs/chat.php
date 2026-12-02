@@ -63,6 +63,7 @@ return [
     'message' => 'Zpráva',
     'sent' => 'Odesláno do chatu',
     'error_self' => 'Nemůžete zahájit konverzaci sami se sebou.',
+    'error_cannot_start' => 'S touto osobou nemůžete zahájit konverzaci.',
     'error_not_group' => 'Toto není skupinová konverzace.',
     'error_title' => 'Zadejte název skupiny.',
     'error_members' => 'Skupina potřebuje kromě vás alespoň jednoho dalšího člena.',

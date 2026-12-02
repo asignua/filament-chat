@@ -63,6 +63,7 @@ return [
     'message' => 'Teachtaireacht',
     'sent' => 'Seolta chuig an gcomhrá',
     'error_self' => 'Ní féidir leat comhrá a thosú leat féin.',
+    'error_cannot_start' => 'Ní féidir leat comhrá a thosú leis an duine seo.',
     'error_not_group' => 'Ní comhrá grúpa é seo.',
     'error_title' => 'Cuir isteach ainm grúpa.',
     'error_members' => 'Teastaíonn ball amháin eile ar a laghad sa ghrúpa seachas tú féin.',

@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Notifications;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Pages\Chat;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
@@ -37,6 +38,18 @@ class NewMessageNotification extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
+        $recipient = $notifiable instanceof Model ? $notifiable : null;
+
+        // Built as the recipient sees it: their panel's names and references (the locale is theirs already —
+        // Laravel sends in the notifiable's HasLocalePreference::preferredLocale()).
+        return app(ChatManager::class)->asRecipient($this->conversation, $recipient, fn (): array => $this->build($notifiable));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function build(object $notifiable): array
+    {
         return PanelNotification::make()
             ->title(self::title($this->conversation, $this->message, $notifiable instanceof Model ? $notifiable : null))
             ->body(self::body($this->message))
@@ -63,7 +76,7 @@ class NewMessageNotification extends Notification
         $who = e($message->author !== null ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user'));
 
         return $conversation->isMultiParty()
-            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e($conversation->isRecord() ? $conversation->subjectTitle($viewer) : (string) $conversation->title)])
+            ? __('filament-chat::chat.notification_group_title', ['who' => $who, 'title' => e(self::conversationTitle($conversation, $viewer))])
             : __('filament-chat::chat.notification_title', ['who' => $who]);
     }
 
@@ -74,5 +87,18 @@ class NewMessageNotification extends Notification
     public static function body(Message $message): string
     {
         return e($message->preview());
+    }
+
+    /**
+     * A group or record conversation's title as the viewer sees it — Conversation::titleFor(), so a model that
+     * translates its titles is followed; without a viewer, the stored title (a record's as the signed-in person sees it).
+     */
+    public static function conversationTitle(Conversation $conversation, ?Model $viewer): string
+    {
+        if ($viewer !== null) {
+            return $conversation->titleFor($viewer);
+        }
+
+        return $conversation->isRecord() ? $conversation->subjectTitle() : (string) $conversation->title;
     }
 }

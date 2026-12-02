@@ -63,6 +63,7 @@ return [
     'message' => 'Mesaj',
     'sent' => 'Çata göndərildi',
     'error_self' => 'Özünüzlə söhbət başlada bilməzsiniz.',
+    'error_cannot_start' => 'Bu şəxslə söhbət başlada bilməzsiniz.',
     'error_not_group' => 'Bu qrup söhbəti deyil.',
     'error_title' => 'Qrupun adını daxil edin.',
     'error_members' => 'Qrupda sizdən başqa ən azı bir üzv olmalıdır.',

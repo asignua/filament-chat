@@ -63,6 +63,7 @@ return [
     'message' => 'Missatge',
     'sent' => 'Enviat al xat',
     'error_self' => 'No pots iniciar una conversa amb tu mateix.',
+    'error_cannot_start' => 'No pots iniciar una conversa amb aquesta persona.',
     'error_not_group' => 'Aquesta no és una conversa de grup.',
     'error_title' => 'Introdueix un nom de grup.',
     'error_members' => 'Un grup necessita almenys un membre més a part de tu.',

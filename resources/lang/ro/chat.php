@@ -63,6 +63,7 @@ return [
     'message' => 'Mesaj',
     'sent' => 'Trimis în chat',
     'error_self' => 'Nu puteți începe o conversație cu dvs. înșivă.',
+    'error_cannot_start' => 'Nu puteți începe o conversație cu această persoană.',
     'error_not_group' => 'Aceasta nu este o conversație de grup.',
     'error_title' => 'Introduceți un nume pentru grup.',
     'error_members' => 'Un grup necesită cel puțin un alt membru în afară de dvs.',

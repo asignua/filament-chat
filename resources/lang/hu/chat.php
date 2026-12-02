@@ -63,6 +63,7 @@ return [
     'message' => 'Üzenet',
     'sent' => 'Elküldve a csevegésbe',
     'error_self' => 'Nem indíthatsz beszélgetést saját magaddal.',
+    'error_cannot_start' => 'Ezzel a személlyel nem indíthatsz beszélgetést.',
     'error_not_group' => 'Ez nem csoportos beszélgetés.',
     'error_title' => 'Add meg a csoport nevét.',
     'error_members' => 'A csoportnak rajtad kívül legalább egy tagja kell legyen.',

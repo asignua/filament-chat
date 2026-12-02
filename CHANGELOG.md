@@ -2,6 +2,16 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.15.0 - 2026-12-02
+
+- Fixed: a bell (new message, mention) was built in the sender's context: with several chat panels it named the author as the sender's panel does (its `userName()`), not the recipient's. It is now built in the recipient's panel (`ChatManager::asRecipient()`, also for add-ons). The language was already the recipient's when the user model implements `HasLocalePreference`.
+- Fixed: a group's title in a bell came from the stored `title`, not `Conversation::titleFor($recipient)`, so a model that translates titles was bypassed there.
+- Fixed: `->navigationIcon(null)` fell back to the default icon; it now leaves the item without one.
+- New: `ChatService::startDirect()` asks the Gate for `ConversationPolicy::START_DIRECT` (`startDirect`, with the other person) and throws `error_cannot_start` (new string in all 47 languages) on a no; asked without a person, it hides «New conversation». Always yes by default, so nothing changes until your Gate says no.
+- New: `Conversation::titlesMatching(string $word, Model $viewer)` — a model that translates titles returns the stored titles whose shown title contains the word, and the conversation search finds them.
+- New: `->navigationBadgeColor()` for the unread badge (`danger` by default).
+- Upgrading: Composer bump only. Thanks to Twinded for the reports.
+
 ## v1.14.0 - 2026-12-01
 
 - New: the `MessageEdited` event (`$message`, `$editor`, `$previousBody`), dispatched by `ChatService::edit()` after the commit — for audit logs.

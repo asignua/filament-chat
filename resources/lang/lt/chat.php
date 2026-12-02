@@ -63,6 +63,7 @@ return [
     'message' => 'Žinutė',
     'sent' => 'Išsiųsta į pokalbį',
     'error_self' => 'Negalite pradėti pokalbio su savimi.',
+    'error_cannot_start' => 'Negalite pradėti pokalbio su šiuo asmeniu.',
     'error_not_group' => 'Tai nėra grupės pokalbis.',
     'error_title' => 'Įveskite grupės pavadinimą.',
     'error_members' => 'Grupėje, be jūsų, turi būti bent vienas narys.',

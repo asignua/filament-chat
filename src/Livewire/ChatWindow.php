@@ -806,6 +806,11 @@ class ChatWindow extends Component implements HasActions, HasSchemas
     public function newDirectAction(): Action
     {
         return Action::make('newDirect')
+            ->visible(function (): bool {
+                $me = ChatUsers::current();
+
+                return $me !== null && Gate::forUser($me)->allows(ConversationPolicy::START_DIRECT, [ChatConfig::conversationModel()]);
+            })
             ->label(__('filament-chat::chat.new_direct'))
             ->icon('heroicon-o-user-plus')
             ->color('gray')

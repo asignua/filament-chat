@@ -66,7 +66,7 @@ Every config key has a plugin setter; the plugin wins. Closures exist only on th
 | polling seconds | `polling.conversation` / `.badge` | — |
 | bell / toasts | `notifications.database` / `.toasts` | — |
 | dock, pin, tab badge | `ui.dock` / `.pinnable` / `.tab_badge` | `->dock(false)` / `->pinnable(false)` / `->tabBadge(false)` |
-| colour, slug, navigation | `ui.color` / `.slug` / `.navigation.*` | `->color()` / `->slug()` / `->navigationGroup()` / `->navigationSort()` / `->navigationIcon()` |
+| colour, slug, navigation | `ui.color` / `.slug` / `.navigation.*` | `->color()` / `->slug()` / `->navigationGroup()` / `->navigationSort()` / `->navigationIcon()` (null — none) / `->navigationBadgeColor()` |
 | own models / table names | `models.*` / `tables.*` | — (change tables BEFORE migrating) |
 
 ## UUID / ULID keys and upgrading to 1.11
@@ -193,6 +193,7 @@ notifications) — never `Message::create()`:
 ```php
 $chat = app(ChatService::class);
 $c = $chat->startDirect($from, $to);                 // or ->createGroup(new GroupData('Title', [$id, ...]), $creator)
+// startDirect() asks Gate 'startDirect' (ConversationPolicy::START_DIRECT) with $to — a Gate::before() no blocks it
 $chat->send($c, $from, MessageData::fromArray(['body' => 'Hi @Olga Green', 'reference_type' => 'order', 'reference_id' => 42]));
 $chat->send($c, $to, MessageData::fromArray(['body' => 'Done', 'reply_to' => $message->ulid])); // a reply; a message of another conversation is dropped
 $chat->edit($c, $message, $author, 'New text');
@@ -223,6 +224,7 @@ public `openMessage($ulid)`, event `Events\MessageSent`. A `models.message` subc
 | messages missed while offline | fixed in 1.8.1: a real reconnect (pusher `state_change` → `connected` after a drop, not the first connect) or a tab hidden longer than the poll interval refreshes once (`partials/reconnect.blade.php`) |
 | 403 `/broadcasting/auth` | not logged in on `web`; custom guard → register `Broadcast::routes()` with that guard and set `register_auth_route` false |
 | no bell | `->databaseNotifications()`, `notifications` table, `Notifiable` trait |
+| bell in the wrong language | the user model implements `HasLocalePreference` (bells are built per recipient: their panel, their locale, `titleFor()`) |
 | Chat page 404 on a package-built panel | plugin added in `boot()` — move to `resolving(PanelRegistry)` in `register()` |
 | toast/slide-over does not open in an automated browser | a hidden tab stalls `requestAnimationFrame` (Alpine transitions) — not a bug |
 

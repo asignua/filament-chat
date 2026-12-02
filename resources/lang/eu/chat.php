@@ -63,6 +63,7 @@ return [
     'message' => 'Mezua',
     'sent' => 'Txatera bidali da',
     'error_self' => 'Ezin duzu elkarrizketarik hasi zeure buruarekin.',
+    'error_cannot_start' => 'Ezin duzu elkarrizketarik hasi pertsona honekin.',
     'error_not_group' => 'Hau ez da talde-elkarrizketa bat.',
     'error_title' => 'Idatzi taldearen izena.',
     'error_members' => 'Talde batek zu ez den beste kide bat behar du gutxienez.',

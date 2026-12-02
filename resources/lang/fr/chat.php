@@ -63,6 +63,7 @@ return [
     'message' => 'Message',
     'sent' => 'Envoyé dans la discussion',
     'error_self' => 'Vous ne pouvez pas démarrer une conversation avec vous-même.',
+    'error_cannot_start' => 'Vous ne pouvez pas démarrer une conversation avec cette personne.',
     'error_not_group' => 'Ce n’est pas une conversation de groupe.',
     'error_title' => 'Saisissez un nom de groupe.',
     'error_members' => 'Un groupe doit compter au moins un autre membre que vous.',

@@ -63,6 +63,7 @@ return [
     'message' => 'Ziņa',
     'sent' => 'Nosūtīts uz tērzētavu',
     'error_self' => 'Nevar sākt sarunu ar sevi.',
+    'error_cannot_start' => 'Ar šo personu nevar sākt sarunu.',
     'error_not_group' => 'Šī nav grupas saruna.',
     'error_title' => 'Ievadiet grupas nosaukumu.',
     'error_members' => 'Grupā bez jums jābūt vismaz vienam dalībniekam.',

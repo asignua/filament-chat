@@ -63,6 +63,7 @@ return [
     'message' => 'Mesazh',
     'sent' => 'U dërgua në bisedë',
     'error_self' => 'Nuk mund të nisni bisedë me veten.',
+    'error_cannot_start' => 'Nuk mund të nisni bisedë me këtë person.',
     'error_not_group' => 'Kjo nuk është bisedë grupi.',
     'error_title' => 'Shkruani emrin e grupit.',
     'error_members' => 'Një grup ka nevojë për të paktën një anëtar tjetër përveç jush.',
