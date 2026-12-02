@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.18.1 - 2026-12-02
+
+- Fixed: a deleted system message (Chat Pro) was still rendered as its notice; the window now shows «Message deleted» in its place.
+
 ## v1.18.0 - 2026-12-02
 
 - New: every bell (new message, mention) carries its message's and conversation's ulids in its data (`chat_message`, `chat_conversation`; constants on `NewMessageNotification`), so an add-on removes the bell of a deleted message by them, whatever the language or the names. Bells sent before 1.18 have none.

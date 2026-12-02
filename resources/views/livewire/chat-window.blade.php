@@ -324,10 +324,14 @@
                         </div>
                     @endif
                     @if ($message->isSystem())
-                        {{-- A system message: no author, no bubble, no actions — a notice in the reader's language. --}}
+                        {{-- A system message: no author, no bubble, no actions — a notice in the reader's language (deleted: only that it was). --}}
                         <div wire:key="msg-{{ $message->ulid }}" id="fchat-msg-{{ $message->ulid }}" data-fchat-system class="flex justify-center py-1">
                             <div class="max-w-[85%] rounded-lg bg-gray-50 px-3 py-1.5 text-center text-xs text-gray-600 ring-1 ring-gray-950/5 wrap-anywhere dark:bg-white/5 dark:text-gray-300 dark:ring-white/10">
-                                <span class="whitespace-pre-line">{{ $message->systemText() }}</span>
+                                @if ($gone)
+                                    <span data-fchat-deleted class="italic">{{ __('filament-chat::chat.message_deleted') }}</span>
+                                @else
+                                    <span class="whitespace-pre-line">{{ $message->systemText() }}</span>
+                                @endif
                                 <span class="ms-1 text-gray-400">{{ ChatTime::time($message->created_at) }}</span>
                             </div>
                         </div>
