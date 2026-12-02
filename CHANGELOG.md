@@ -2,6 +2,13 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.18.0 - 2026-12-02
+
+- New: every bell (new message, mention) carries its message's and conversation's ulids in its data (`chat_message`, `chat_conversation`; constants on `NewMessageNotification`), so an add-on removes the bell of a deleted message by them, whatever the language or the names. Bells sent before 1.18 have none.
+- New: `sendSystem(notify:)` takes a closure, asked for each member about to be rung — fn (Model $member, Message $message): bool — before the bell is decided: false, no bell (send your own e-mail, mark the conversation read); true, the usual rule.
+- New: `messages.system_locales` — a system message also stores its text in these locales (`system.texts`), so search finds it in them, not only in the app's locale.
+- Upgrading: Composer bump only. Thanks to Twinded for the reports.
+
 ## v1.17.0 - 2026-12-02
 
 - New: window seam `ChatWindow::conversationList(Model $user): Collection` — the conversations the list shows (by default the person's own, filtered by the search box); an add-on's inbox overrides it.

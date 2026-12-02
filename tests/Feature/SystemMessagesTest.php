@@ -86,6 +86,48 @@ class SystemMessagesTest extends TestCase
         $this->assertSame('The event Pride was published.', $bell['body']);
     }
 
+    public function test_a_closure_decides_each_member_s_bell_before_it_goes(): void
+    {
+        $me = $this->user(['name' => 'Ann']);
+        $mailOnly = $this->user(['name' => 'Bob']);
+        $c = $this->group($me, 'Team', $mailOnly);
+        Notification::fake();
+        $asked = [];
+
+        $m = app(ChatService::class)->sendSystem($c, 'chat.published', ['title' => 'Pride'], notify: function ($member, $message) use (&$asked, $mailOnly): bool {
+            $asked[] = [$member->getKey(), $message->isSystem()];
+
+            return !$member->is($mailOnly);
+        });
+
+        $this->assertEqualsCanonicalizing([[$me->getKey(), true], [$mailOnly->getKey(), true]], $asked);
+        Notification::assertSentTo($me, NewMessageNotification::class, fn (NewMessageNotification $n): bool => $n->message->is($m));
+        Notification::assertNotSentTo($mailOnly, NewMessageNotification::class);
+    }
+
+    public function test_the_texts_in_the_configured_locales_are_stored_with_it_for_search(): void
+    {
+        config(['filament-chat.messages.system_locales' => ['fr', 'en', 'de']]);
+        $c = $this->group($this->user(), 'Team', $this->user());
+
+        $m = app(ChatService::class)->sendSystem($c, 'chat.published', ['title' => 'Pride'], notify: false);
+
+        $this->assertSame('The event Pride was published.', $m->body);
+        $this->assertSame(['fr' => 'L’événement Pride a été publié.'], $m->fresh()?->system['texts'] ?? null, 'the app\'s locale is the body; an untranslated one adds nothing');
+    }
+
+    public function test_a_bell_carries_the_message_and_the_conversation(): void
+    {
+        $me = $this->user(['name' => 'Ann']);
+        $c = $this->group($me, 'Team', $this->user(['name' => 'Bob']));
+        $m = $this->send($c, $me, 'hello');
+
+        $bell = (new NewMessageNotification($c, $m))->toDatabase($me);
+
+        $this->assertSame($m->ulid, $bell[NewMessageNotification::DATA_MESSAGE]);
+        $this->assertSame($c->ulid, $bell[NewMessageNotification::DATA_CONVERSATION]);
+    }
+
     public function test_without_the_migration_it_says_what_to_run(): void
     {
         Schema::table('chat_messages', fn ($table) => $table->dropColumn('system'));

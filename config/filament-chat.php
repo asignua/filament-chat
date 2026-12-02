@@ -107,6 +107,10 @@ return [
         'page_size' => 30,
 
         'max_length' => 5000,
+
+        // A system message (ChatService::sendSystem()) stores its body in the app's locale; these locales' texts are
+        // stored with it too (`system.texts`), so search finds it in them as well — e.g. ['fr', 'de'].
+        'system_locales' => [],
     ],
 
     /*

@@ -377,6 +377,18 @@ final class ChatConfig
         return max(1, (int) config('filament-chat.messages.max_length', 5000));
     }
 
+    /**
+     * The locales a system message's text is stored in besides the app's, for search (`messages.system_locales`).
+     *
+     * @return list<string>
+     */
+    public static function systemLocales(): array
+    {
+        $locales = config('filament-chat.messages.system_locales', []);
+
+        return is_array($locales) ? array_values(array_unique(array_filter($locales, fn (mixed $locale): bool => is_string($locale) && $locale !== ''))) : [];
+    }
+
     // --- References ------------------------------------------------------------
 
     public static function referencesEnabled(): bool

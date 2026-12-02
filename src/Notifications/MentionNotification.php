@@ -59,7 +59,11 @@ class MentionNotification extends Notification
                     ->url(Chat::urlFor($this->conversation, $notifiable instanceof Model ? $notifiable : null))
                     ->markAsRead(),
             ])
-            ->getDatabaseMessage();
+            ->getDatabaseMessage() + [
+                // Which message and conversation the bell is about (1.18): an add-on removes it by these, not by its text.
+                NewMessageNotification::DATA_MESSAGE => $this->message->ulid,
+                NewMessageNotification::DATA_CONVERSATION => $this->conversation->ulid,
+            ];
     }
 
     /**

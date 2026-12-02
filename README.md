@@ -763,12 +763,25 @@ $chat->send($conversation, $colleague, MessageData::fromArray([
 **System messages** have no author: a translation key and its parameters, shown to every reader in their own language as a
 centred notice (no bubble, no actions). They count as unread and ring the members like any first unread message (pass
 `notify: false` not to); nobody joins by one, and nobody can edit it. The body keeps the text in the app's locale, for search and
-exports. They need the optional `add_system_to_filament_chat_messages` migration ([Upgrading to 1.16](#upgrading-to-116)).
+exports; list more locales in `messages.system_locales` and their texts are stored with it too, so Chat Pro's search finds the
+notice in them as well. They need the optional `add_system_to_filament_chat_messages` migration ([Upgrading to 1.16](#upgrading-to-116)).
 
 ```php
 // lang/en/moderation.php: 'published' => 'The event :title was published.'
 $chat->sendSystem($conversation, 'moderation.published', ['title' => $event->title]);
+
+// Each member's own choice of channel: asked before their bell is decided; false — no bell.
+$chat->sendSystem($conversation, 'moderation.published', ['title' => $event->title], notify: function (User $member, Message $message): bool {
+    if ($member->wantsMail()) {
+        $member->notify(new EventPublishedMail($message));
+    }
+
+    return $member->wantsBell();
+});
 ```
+
+Every bell (new message, mention) carries the ulids of its message and conversation in its data
+(`NewMessageNotification::DATA_MESSAGE` = `chat_message`, `DATA_CONVERSATION` = `chat_conversation`), to find it again by them.
 
 Always go through `ChatService` — it stores mentions, broadcasts and notifies, and checks membership
 where a message is involved (`send`, `edit`, `react`). Group management does **not** check who asks:

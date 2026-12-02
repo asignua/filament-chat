@@ -150,13 +150,19 @@ class ChatService
      * language: `$key` is a translation key (`'app.chat.published'`), `$params` its parameters (plain values, rendered as
      * text). It counts as unread and rings the members like any first unread message (muted ones excepted); it has
      * no author, so it is never theirs to edit or delete, and nobody joins by it. The body stores the text in the
-     * app's locale, for search and exports. Needs the `add_system_to_filament_chat_messages` migration (1.16).
+     * app's locale, for search and exports; `messages.system_locales` adds the texts in those locales (`system.texts`),
+     * which an add-on's search reads too. Needs the `add_system_to_filament_chat_messages` migration (1.16).
      *
-     * @param array<string, scalar|null> $params
+     * `$notify` may be a closure asked for each member about to be rung — fn (Model $member, Message $message): bool —
+     * before the bell is decided: false — no bell for them (send your own e-mail, mark the conversation read…); true —
+     * the bell follows its usual rule (the first unread message).
+     *
+     * @param array<string, scalar|null>         $params
+     * @param bool|Closure(Model, Message): bool $notify
      *
      * @throws LogicException without the migration
      */
-    public function sendSystem(Conversation $conversation, string $key, array $params = [], bool $notify = true): Message
+    public function sendSystem(Conversation $conversation, string $key, array $params = [], bool|Closure $notify = true): Message
     {
         if (!ChatConfig::systemMessagesAvailable()) {
             throw new LogicException('System messages need the add_system_to_filament_chat_messages migration (php artisan filament-chat:install).');
@@ -169,9 +175,20 @@ class ChatService
             $message = new $model;
             $message->conversation_id = $conversation->id;
             $message->user_id = null;
-            $message->system = ['key' => $key, 'params' => $params];
-            $text = __($key, $params, (string) config('app.locale'));
+            $locale = (string) config('app.locale');
+            $text = __($key, $params, $locale);
             $message->body = is_string($text) ? $text : $key;
+            $texts = [];
+
+            foreach (ChatConfig::systemLocales() as $other) {
+                $translated = __($key, $params, $other);
+
+                if ($other !== $locale && is_string($translated) && $translated !== $message->body) {
+                    $texts[$other] = $translated;
+                }
+            }
+
+            $message->system = ['key' => $key, 'params' => $params] + ($texts !== [] ? ['texts' => $texts] : []);
             $message->save();
 
             $this->conversations->touchLastMessage($conversation, $message);
@@ -187,13 +204,14 @@ class ChatService
             $message,
         );
 
-        if ($notify && ChatConfig::databaseNotifications()) {
+        if ($notify !== false && ChatConfig::databaseNotifications()) {
             $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
             $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
             $muted = $this->conversations->mutedMemberIds($conversation);
 
             foreach ($members as $member) {
                 if (Keys::in($member->getKey(), $belonging) && !Keys::in($member->getKey(), $muted) && method_exists($member, 'notify')
+                    && ($notify === true || $notify($member, $message) === true)
                     && $this->conversations->unreadIn($conversation, $member) === 1) {
                     $member->notify(new NewMessageNotification($conversation, $message));
                 }

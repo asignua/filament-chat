@@ -19,6 +19,12 @@ use Illuminate\Notifications\Notification;
  */
 class NewMessageNotification extends Notification
 {
+    /** The bell's `data` key holding the message's ulid (also in MentionNotification's bells). */
+    public const string DATA_MESSAGE = 'chat_message';
+
+    /** The bell's `data` key holding the conversation's ulid. */
+    public const string DATA_CONVERSATION = 'chat_conversation';
+
     public function __construct(
         public readonly Conversation $conversation,
         public readonly Message $message,
@@ -59,7 +65,11 @@ class NewMessageNotification extends Notification
                     ->url(Chat::urlFor($this->conversation, $notifiable instanceof Model ? $notifiable : null))
                     ->markAsRead(),
             ])
-            ->getDatabaseMessage();
+            ->getDatabaseMessage() + [
+                // Which message and conversation the bell is about (1.18): an add-on removes it by these, not by its text.
+                self::DATA_MESSAGE => $this->message->ulid,
+                self::DATA_CONVERSATION => $this->conversation->ulid,
+            ];
     }
 
     /**
