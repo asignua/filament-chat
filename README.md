@@ -222,7 +222,8 @@ badge, `danger` by default.
 asked on each request. While it says true the navigation item is gone and the page answers 403, the dock, the top-bar button,
 the record page's «Discuss in chat» and the real-time listener are not rendered, the chat's Livewire components refuse their
 requests and the person's broadcast channels are refused; Chat Pro refuses file downloads and typing too. Outside any panel (the
-broadcast auth request) the chat counts as closed when any chat panel's closure says so.
+broadcast auth request, a Chat Pro download) the chat counts as closed when any chat panel's closure says so, whichever panel
+the conversation belongs to.
 
 ```php
 FilamentChatPlugin::make()->closedUsing(fn (): bool => session()->has('acting_on_behalf_of'))
