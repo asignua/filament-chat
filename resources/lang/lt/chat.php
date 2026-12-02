@@ -26,6 +26,7 @@ return [
     'unmute' => 'Įjungti pranešimus',
     'muted' => 'Nutildyta',
     'left_hint' => 'Palikote šią grupę — tik skaitymas.',
+    'read_only_hint' => 'Tik skaitymui.',
     'search' => 'Ieškoti pokalbių',
     'empty' => 'Pokalbių dar nėra. Parašykite kolegai arba sukurkite grupę.',
     'nothing_found' => 'Nieko nerasta',

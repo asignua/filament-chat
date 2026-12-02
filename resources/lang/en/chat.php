@@ -26,6 +26,7 @@ return [
     'unmute' => 'Unmute',
     'muted' => 'Muted',
     'left_hint' => 'You left this group — read only.',
+    'read_only_hint' => 'Read only.',
     'search' => 'Search conversations',
     'empty' => 'No conversations yet. Message a colleague or create a group.',
     'nothing_found' => 'Nothing found',

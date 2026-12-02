@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Policies;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\PanelScope;
 use Asignua\FilamentChat\Support\RecordAccess;
@@ -76,7 +77,7 @@ class ConversationPolicy
         // May write into a record conversation: joins it on writing (ChatService::send()).
         return RecordAccess::decides($conversation)
             ? RecordAccess::allows($conversation, $user, RecordAccess::SEND)
-            : $this->isActiveMember($user, $conversation);
+            : $this->isActiveMember($user, $conversation) && app(ChatManager::class)->mayPost($user, $conversation);
     }
 
     public function update(Model $user, Conversation $conversation): bool
@@ -107,8 +108,9 @@ class ConversationPolicy
      */
     private function stays(Model $user, Conversation $conversation): bool
     {
+        // A member a read-only conversation does not let write ({@see ChatManager::mayPostUsing()}) still leaves and mutes it.
         if (!RecordAccess::decides($conversation)) {
-            return $this->send($user, $conversation);
+            return Tenancy::owns($conversation) && PanelScope::owns($conversation) && $this->isActiveMember($user, $conversation);
         }
 
         return Tenancy::owns($conversation) && PanelScope::owns($conversation)

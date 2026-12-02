@@ -33,6 +33,11 @@ enum ChatHook: string
     case MESSAGE_BODY_AFTER = 'message.body.after';
 
     /**
+     * Inside a system message's notice, after its text, above the time (not for a deleted one). Context: `message`.
+     */
+    case SYSTEM_MESSAGE_AFTER = 'system.message.after';
+
+    /**
      * The per-message buttons beside a bubble (reply, edit, react). Context: `message`, `mine`.
      */
     case MESSAGE_MENU = 'message.menu';

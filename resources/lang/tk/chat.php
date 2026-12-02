@@ -26,6 +26,7 @@ return [
     'unmute' => 'Sesini aç',
     'muted' => 'Sesi öçürilen',
     'left_hint' => 'Siz bu topardan çykdyňyz — diňe okamak.',
+    'read_only_hint' => 'Diňe okamak üçin.',
     'search' => 'Söhbetdeşliklerden gözlemek',
     'empty' => 'Entek söhbetdeşlik ýok. Kärdeşiňize ýazyň ýa-da topar dörediň.',
     'nothing_found' => 'Hiç zat tapylmady',

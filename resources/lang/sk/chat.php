@@ -26,6 +26,7 @@ return [
     'unmute' => 'Zrušiť stlmenie',
     'muted' => 'Stlmené',
     'left_hint' => 'Túto skupinu ste opustili — iba na čítanie.',
+    'read_only_hint' => 'Iba na čítanie.',
     'search' => 'Hľadať v konverzáciách',
     'empty' => 'Zatiaľ žiadne konverzácie. Napíšte kolegovi alebo vytvorte skupinu.',
     'nothing_found' => 'Nič sa nenašlo',

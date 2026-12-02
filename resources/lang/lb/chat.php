@@ -26,6 +26,7 @@ return [
     'unmute' => 'Stomm ophiewen',
     'muted' => 'Stomm geschalt',
     'left_hint' => 'Dir hutt dës Grupp verlooss — nëmme Liesrechter.',
+    'read_only_hint' => 'Nëmme liesen.',
     'search' => 'Gespréicher sichen',
     'empty' => 'Nach keng Gespréicher. Schreift engem Kolleg oder erstellt eng Grupp.',
     'nothing_found' => 'Näischt fonnt',

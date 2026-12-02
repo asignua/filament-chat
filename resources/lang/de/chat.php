@@ -26,6 +26,7 @@ return [
     'unmute' => 'Stummschaltung aufheben',
     'muted' => 'Stummgeschaltet',
     'left_hint' => 'Du hast diese Gruppe verlassen — nur Lesezugriff.',
+    'read_only_hint' => 'Nur lesen.',
     'search' => 'Unterhaltungen durchsuchen',
     'empty' => 'Noch keine Unterhaltungen. Schreib einer Kollegin oder einem Kollegen oder erstelle eine Gruppe.',
     'nothing_found' => 'Nichts gefunden',

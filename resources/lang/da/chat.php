@@ -26,6 +26,7 @@ return [
     'unmute' => 'Slå lyden til',
     'muted' => 'Lyd slået fra',
     'left_hint' => 'Du har forladt denne gruppe — skrivebeskyttet.',
+    'read_only_hint' => 'Skrivebeskyttet.',
     'search' => 'Søg i samtaler',
     'empty' => 'Ingen samtaler endnu. Skriv til en kollega, eller opret en gruppe.',
     'nothing_found' => 'Intet fundet',

@@ -26,6 +26,7 @@ return [
     'unmute' => 'Wyłącz wyciszenie',
     'muted' => 'Wyciszona',
     'left_hint' => 'Opuściłeś tę grupę — tylko do odczytu.',
+    'read_only_hint' => 'Tylko do odczytu.',
     'search' => 'Szukaj rozmów',
     'empty' => 'Nie ma jeszcze rozmów. Napisz do współpracownika lub utwórz grupę.',
     'nothing_found' => 'Nic nie znaleziono',

@@ -26,6 +26,7 @@ return [
     'unmute' => 'Səsi aç',
     'muted' => 'Səssizdə',
     'left_hint' => 'Bu qrupdan çıxdınız — yalnız oxumaq.',
+    'read_only_hint' => 'Yalnız oxumaq üçün.',
     'search' => 'Söhbətlərdə axtar',
     'empty' => 'Hələ söhbət yoxdur. Həmkarınıza yazın və ya qrup yaradın.',
     'nothing_found' => 'Heç nə tapılmadı',

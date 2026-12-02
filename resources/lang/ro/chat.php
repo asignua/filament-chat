@@ -26,6 +26,7 @@ return [
     'unmute' => 'Activează notificările',
     'muted' => 'Notificări dezactivate',
     'left_hint' => 'Ați părăsit acest grup — doar citire.',
+    'read_only_hint' => 'Doar citire.',
     'search' => 'Caută în conversații',
     'empty' => 'Nu există încă conversații. Scrieți unui coleg sau creați un grup.',
     'nothing_found' => 'Nu s-a găsit nimic',

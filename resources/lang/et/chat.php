@@ -26,6 +26,7 @@ return [
     'unmute' => 'Tühista vaigistus',
     'muted' => 'Vaigistatud',
     'left_hint' => 'Sa lahkusid sellest grupist — ainult lugemiseks.',
+    'read_only_hint' => 'Ainult lugemiseks.',
     'search' => 'Otsi vestlustest',
     'empty' => 'Vestlusi veel pole. Kirjuta kolleegile või loo grupp.',
     'nothing_found' => 'Midagi ei leitud',

@@ -94,6 +94,9 @@ final class ChatManager
     /** @var (Closure(Model, Model, Conversation): bool)|null */
     private ?Closure $hideReadReceipts = null;
 
+    /** @var (Closure(Model, Conversation): bool)|null */
+    private ?Closure $mayPost = null;
+
     /** @var (Closure(Conversation, Message, Collection<int, Model>): iterable<mixed>)|null whatever the host's closure returns */
     private ?Closure $alsoNotify = null;
 
@@ -253,6 +256,29 @@ final class ChatManager
     public function alsoNotifyResolver(): ?Closure
     {
         return $this->alsoNotify;
+    }
+
+    /**
+     * An add-on (Chat Pro) makes a conversation read-only for some of its members — the closure gets the member and the
+     * conversation; false: they read it and are notified, but get no composer, cannot react or edit, and
+     * {@see ChatService::send()} refuses them. They may still leave and mute it. System messages are not asked. Not asked
+     * for a record conversation an add-on decides about ({@see RecordAccess} has its own rule). Null — every active member
+     * writes. Installation-wide.
+     *
+     * @param (Closure(Model $user, Conversation $conversation): bool)|null $rule
+     */
+    public function mayPostUsing(?Closure $rule): void
+    {
+        $this->mayPost = $rule;
+    }
+
+    /**
+     * Whether the member may write in the conversation by the add-on's rule ({@see mayPostUsing()}); membership is the
+     * caller's to check.
+     */
+    public function mayPost(Model $user, Conversation $conversation): bool
+    {
+        return $this->mayPost === null || RecordAccess::decides($conversation) || ($this->mayPost)($user, $conversation) === true;
     }
 
     /**

@@ -26,6 +26,7 @@ return [
     'unmute' => 'Poista mykistys',
     'muted' => 'Mykistetty',
     'left_hint' => 'Olet poistunut tästä ryhmästä — vain luku.',
+    'read_only_hint' => 'Vain luku.',
     'search' => 'Hae keskusteluista',
     'empty' => 'Ei vielä keskusteluja. Kirjoita työtoverille tai luo ryhmä.',
     'nothing_found' => 'Ei hakutuloksia',

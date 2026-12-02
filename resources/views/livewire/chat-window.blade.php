@@ -247,7 +247,7 @@
                             <div class="truncate text-xs text-gray-500 dark:text-gray-400">
                                 {{-- A record conversation: its record type first ("Note · Ann, Bob"). --}}
                                 @if ($current->isRecord())
-                                    <span data-fchat-record-type>{{ $subjectType?->getLabel() ?? __('filament-chat::chat.type_record') }} ·</span>
+                                    <span data-fchat-record-type>{{ $subjectType?->getLabel() ?? __('filament-chat::chat.type_record') }}{{ $members->isNotEmpty() ? ' ·' : '' }}</span>
                                 @endif
                                 {{ $members->map(fn ($u) => ChatUsers::name($u))->join(', ') }}
                                 @if ($presenceOn && $onlineCount > 0)
@@ -331,6 +331,7 @@
                                     <span data-fchat-deleted class="italic">{{ __('filament-chat::chat.message_deleted') }}</span>
                                 @else
                                     <span class="whitespace-pre-line">{{ $message->systemText() }}</span>
+                                    {{ $hook(ChatHook::SYSTEM_MESSAGE_AFTER, ['message' => $message]) }}
                                 @endif
                                 <span class="ms-1 text-gray-400">{{ ChatTime::time($message->created_at) }}</span>
                             </div>
@@ -729,7 +730,7 @@
                 </form>
             @else
                 <div wire:key="fchat-left-hint" class="border-t border-gray-200 p-3 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400">
-                    {{ __('filament-chat::chat.left_hint') }}
+                    {{ $leftIt ? __('filament-chat::chat.left_hint') : __('filament-chat::chat.read_only_hint') }}
                 </div>
             @endif
         @else

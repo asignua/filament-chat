@@ -26,6 +26,7 @@ return [
     'unmute' => 'Díbhalbhaigh',
     'muted' => 'Balbhaithe',
     'left_hint' => 'D\'fhág tú an grúpa seo — léamh amháin.',
+    'read_only_hint' => 'Léamh amháin.',
     'search' => 'Cuardaigh comhráite',
     'empty' => 'Níl aon chomhrá ann go fóill. Cuir teachtaireacht chuig comhghleacaí nó cruthaigh grúpa.',
     'nothing_found' => 'Níor aimsíodh tada',

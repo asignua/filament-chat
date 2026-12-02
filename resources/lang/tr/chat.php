@@ -26,6 +26,7 @@ return [
     'unmute' => 'Sesi aç',
     'muted' => 'Sessizde',
     'left_hint' => 'Bu gruptan ayrıldın — yalnızca okuma.',
+    'read_only_hint' => 'Salt okunur.',
     'search' => 'Sohbetlerde ara',
     'empty' => 'Henüz sohbet yok. Bir iş arkadaşına yaz ya da grup oluştur.',
     'nothing_found' => 'Hiçbir şey bulunamadı',

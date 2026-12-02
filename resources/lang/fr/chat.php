@@ -26,6 +26,7 @@ return [
     'unmute' => 'Réactiver les notifications',
     'muted' => 'En sourdine',
     'left_hint' => 'Vous avez quitté ce groupe — lecture seule.',
+    'read_only_hint' => 'Lecture seule.',
     'search' => 'Rechercher des conversations',
     'empty' => 'Aucune conversation pour l’instant. Écrivez à un collègue ou créez un groupe.',
     'nothing_found' => 'Aucun résultat',

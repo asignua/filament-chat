@@ -26,6 +26,7 @@ return [
     'unmute' => 'Opphev demping',
     'muted' => 'Dempet',
     'left_hint' => 'Du har forlatt denne gruppen — skrivebeskyttet.',
+    'read_only_hint' => 'Kun lesing.',
     'search' => 'Søk i samtaler',
     'empty' => 'Ingen samtaler ennå. Send en melding til en kollega, eller opprett en gruppe.',
     'nothing_found' => 'Ingen treff',

@@ -26,6 +26,7 @@ return [
     'unmute' => 'Némítás feloldása',
     'muted' => 'Némítva',
     'left_hint' => 'Kiléptél ebből a csoportból — csak olvasható.',
+    'read_only_hint' => 'Csak olvasható.',
     'search' => 'Beszélgetések keresése',
     'empty' => 'Még nincs beszélgetés. Írj egy kollégának, vagy hozz létre egy csoportot.',
     'nothing_found' => 'Nincs találat',

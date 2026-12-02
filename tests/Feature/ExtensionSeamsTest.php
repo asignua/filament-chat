@@ -82,6 +82,7 @@ class ExtensionSeamsTest extends TestCase
         $colleague = $this->user();
         $conversation = $this->direct($me, $colleague);
         $message = $this->send($conversation, $colleague, 'Hello');
+        app(ChatService::class)->sendSystem($conversation, 'chat.notice', notify: false);
         $this->actingAs($me);
 
         $plugin = FilamentChatPlugin::get();

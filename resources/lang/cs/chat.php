@@ -26,6 +26,7 @@ return [
     'unmute' => 'Zrušit ztlumení',
     'muted' => 'Ztlumeno',
     'left_hint' => 'Tuto skupinu jste opustili — pouze pro čtení.',
+    'read_only_hint' => 'Pouze pro čtení.',
     'search' => 'Hledat v konverzacích',
     'empty' => 'Zatím žádné konverzace. Napište kolegovi nebo vytvořte skupinu.',
     'nothing_found' => 'Nic nenalezeno',

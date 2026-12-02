@@ -26,6 +26,7 @@ return [
     'unmute' => 'Uključi obavještenja',
     'muted' => 'Utišano',
     'left_hint' => 'Napustili ste ovu grupu — samo za čitanje.',
+    'read_only_hint' => 'Samo za čitanje.',
     'search' => 'Pretraži razgovore',
     'empty' => 'Još nema razgovora. Napišite kolegi ili stvorite grupu.',
     'nothing_found' => 'Ništa nije pronađeno',

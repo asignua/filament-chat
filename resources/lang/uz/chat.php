@@ -26,6 +26,7 @@ return [
     'unmute' => 'Ovozni yoqish',
     'muted' => 'Ovozsiz',
     'left_hint' => 'Siz bu guruhdan chiqdingiz — faqat o\'qish.',
+    'read_only_hint' => 'Faqat o‘qish uchun.',
     'search' => 'Suhbatlardan qidirish',
     'empty' => 'Hozircha suhbatlar yo\'q. Hamkasbingizga yozing yoki guruh yarating.',
     'nothing_found' => 'Hech narsa topilmadi',

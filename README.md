@@ -791,6 +791,9 @@ $chat->sendSystem($conversation, 'moderation.published', ['title' => $event->tit
 });
 ```
 
+An add-on can store its own rows with a system message, in its transaction: `sendSystem(..., inTransaction: fn (Message $message)
+=> …)` (Chat Pro stores files and a link there); a throw rolls the message back and nobody is rung.
+
 Every bell (new message, mention) carries the ulids of its message and conversation in its data
 (`NewMessageNotification::DATA_MESSAGE` = `chat_message`, `DATA_CONVERSATION` = `chat_conversation`), to find it again by them.
 
@@ -876,6 +879,11 @@ $chat->alsoNotifyUsing(fn (Conversation $conversation, Message $message, Collect
 // (no ✓✓, no name in the hint, no socket event); a hidden reader is not counted. Without a rule everyone's shows.
 $chat->hideReadReceiptsUsing(fn (Model $reader, Model $viewer, Conversation $conversation): bool => …);
 
+// Make a conversation read-only for some of its members (false: no composer, reactions or edits; send() and react()
+// refuse them; they still leave and mute). Not asked for system messages or record conversations. Without a rule every
+// active member writes.
+$chat->mayPostUsing(fn (Model $user, Conversation $conversation): bool => …);
+
 $chat->scopeConversationsByPanel();   // each panel sees the conversations stamped with it (needs the panel migration)
 $chat->allowMultiplePanels();         // lift the one-panel rule; call it before the panels are built
 ```
@@ -943,6 +951,7 @@ Give the root element of your markup a `wire:key`.
 | `HEADER_ACTIONS` | conversation header, before the group buttons |
 | `FEED_BEFORE` | top of the feed |
 | `MESSAGE_BODY_AFTER` | in the bubble, after the text and the record card |
+| `SYSTEM_MESSAGE_AFTER` | in a system message's notice, after its text (not for a deleted one); context: `message` |
 | `MESSAGE_MENU` | the buttons beside a bubble |
 | `COMPOSER_BEFORE` / `COMPOSER_AFTER` | first / last in the composer form |
 | `COMPOSER_TOOLS` | in the input row, right before the send button |

@@ -1123,6 +1123,9 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             'canMute' => $current !== null && $current->exists && Gate::allows(ConversationPolicy::MUTE, $current),
             'muted' => $user !== null ? array_fill_keys(app(ConversationRepository::class)->mutedConversationIds($user), true) : [],
             'canAttach' => !$references->isEmpty(),
+            // Without a composer: "you left this group" only for whoever did leave it; anyone else reads it read-only.
+            'leftIt' => $current !== null && $user !== null && !RecordAccess::decides($current)
+                && $current->participants->firstWhere('user_id', $user->getKey())?->left_at !== null,
             'members' => $current !== null && $current->exists && $current->isMultiParty()
                 ? app(ConversationRepository::class)->activeMembers($current)
                 : collect(),

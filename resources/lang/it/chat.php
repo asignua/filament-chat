@@ -26,6 +26,7 @@ return [
     'unmute' => 'Riattiva notifiche',
     'muted' => 'Silenziata',
     'left_hint' => 'Hai lasciato questo gruppo — sola lettura.',
+    'read_only_hint' => 'Sola lettura.',
     'search' => 'Cerca conversazioni',
     'empty' => 'Ancora nessuna conversazione. Scrivi a un collega o crea un gruppo.',
     'nothing_found' => 'Nessun risultato',

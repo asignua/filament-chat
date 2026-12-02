@@ -26,6 +26,7 @@ return [
     'unmute' => 'Hætta að þagga',
     'muted' => 'Þaggað',
     'left_hint' => 'Þú yfirgafst þennan hóp — aðeins lestur.',
+    'read_only_hint' => 'Aðeins lestur.',
     'search' => 'Leita í samtölum',
     'empty' => 'Engin samtöl enn. Sendu samstarfsmanni skilaboð eða búðu til hóp.',
     'nothing_found' => 'Ekkert fannst',

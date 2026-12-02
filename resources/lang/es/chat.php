@@ -26,6 +26,7 @@ return [
     'unmute' => 'Dejar de silenciar',
     'muted' => 'Silenciada',
     'left_hint' => 'Saliste de este grupo — solo lectura.',
+    'read_only_hint' => 'Solo lectura.',
     'search' => 'Buscar conversaciones',
     'empty' => 'Aún no hay conversaciones. Escribe a un compañero o crea un grupo.',
     'nothing_found' => 'No se encontró nada',

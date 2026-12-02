@@ -26,6 +26,7 @@ return [
     'unmute' => 'Prekliči utišanje',
     'muted' => 'Utišano',
     'left_hint' => 'To skupino ste zapustili — samo za branje.',
+    'read_only_hint' => 'Samo za branje.',
     'search' => 'Išči po pogovorih',
     'empty' => 'Pogovorov še ni. Pišite sodelavcu ali ustvarite skupino.',
     'nothing_found' => 'Ni zadetkov',

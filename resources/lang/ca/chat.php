@@ -26,6 +26,7 @@ return [
     'unmute' => 'Activa les notificacions',
     'muted' => 'Silenciada',
     'left_hint' => 'Has sortit d\'aquest grup — només lectura.',
+    'read_only_hint' => 'Només lectura.',
     'search' => 'Cerca converses',
     'empty' => 'Encara no hi ha converses. Escriu a un company o crea un grup.',
     'nothing_found' => 'No s\'ha trobat res',

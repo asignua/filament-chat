@@ -26,6 +26,7 @@ return [
     'unmute' => 'Neħħi s-skiet',
     'muted' => 'Siekta',
     'left_hint' => 'Ħallejt dan il-grupp — qari biss.',
+    'read_only_hint' => 'Qari biss.',
     'search' => 'Fittex konversazzjonijiet',
     'empty' => 'Għad m\'hemm l-ebda konversazzjoni. Ibgħat messaġġ lil kollega jew oħloq grupp.',
     'nothing_found' => 'Ma nstab xejn',

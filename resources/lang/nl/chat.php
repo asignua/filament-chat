@@ -26,6 +26,7 @@ return [
     'unmute' => 'Dempen opheffen',
     'muted' => 'Gedempt',
     'left_hint' => 'Je hebt deze groep verlaten — alleen lezen.',
+    'read_only_hint' => 'Alleen lezen.',
     'search' => 'Gesprekken zoeken',
     'empty' => 'Nog geen gesprekken. Stuur een collega een bericht of maak een groep aan.',
     'nothing_found' => 'Niets gevonden',

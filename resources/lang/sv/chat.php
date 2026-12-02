@@ -26,6 +26,7 @@ return [
     'unmute' => 'Slå på ljud',
     'muted' => 'Ljud avstängt',
     'left_hint' => 'Du har lämnat den här gruppen — skrivskyddad.',
+    'read_only_hint' => 'Endast läsning.',
     'search' => 'Sök i konversationer',
     'empty' => 'Inga konversationer än. Skriv till en kollega eller skapa en grupp.',
     'nothing_found' => 'Inga träffar',

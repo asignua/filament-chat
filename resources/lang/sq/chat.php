@@ -26,6 +26,7 @@ return [
     'unmute' => 'Aktivizo zërin',
     'muted' => 'Pa zë',
     'left_hint' => 'U larguat nga ky grup — vetëm lexim.',
+    'read_only_hint' => 'Vetëm për lexim.',
     'search' => 'Kërko në biseda',
     'empty' => 'Ende pa biseda. Shkruajini një kolegu ose krijoni një grup.',
     'nothing_found' => 'Nuk u gjet asgjë',

@@ -73,6 +73,11 @@ class ChatService
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
         }
 
+        // A conversation an add-on makes read-only for this member (ChatManager::mayPostUsing()).
+        if (!app(ChatManager::class)->mayPost($author, $conversation)) {
+            throw new InvalidArgumentException(__('filament-chat::chat.read_only_hint'));
+        }
+
         $mentions = $this->mentionsIn($conversation, $author, $data->body);
         // Mentioned people who may view the record but are not in yet join with the message (and so hear of it).
         $newcomers = $joins ? $this->newcomers($conversation, $mentions) : [];
@@ -157,12 +162,16 @@ class ChatService
      * before the bell is decided: false — no bell for them (send your own e-mail, mark the conversation read…); true —
      * the bell follows its usual rule (the first unread message).
      *
+     * `$inTransaction` runs right after the message is stored, in the same transaction, before anyone hears of it — an
+     * add-on stores its own rows there (Chat Pro: files, a link), and a throw rolls the message back.
+     *
      * @param array<string, scalar|null>         $params
      * @param bool|Closure(Model, Message): bool $notify
+     * @param (Closure(Message): void)|null      $inTransaction
      *
      * @throws LogicException without the migration
      */
-    public function sendSystem(Conversation $conversation, string $key, array $params = [], bool|Closure $notify = true): Message
+    public function sendSystem(Conversation $conversation, string $key, array $params = [], bool|Closure $notify = true, ?Closure $inTransaction = null): Message
     {
         if (!ChatConfig::systemMessagesAvailable()) {
             throw new LogicException('System messages need the add_system_to_filament_chat_messages migration (php artisan filament-chat:install).');
@@ -170,7 +179,7 @@ class ChatService
 
         $this->ensureInTenant($conversation);
 
-        $message = DB::transaction(function () use ($conversation, $key, $params): Message {
+        $message = DB::transaction(function () use ($conversation, $key, $params, $inTransaction): Message {
             $model = ChatConfig::messageModel();
             $message = new $model;
             $message->conversation_id = $conversation->id;
@@ -190,6 +199,10 @@ class ChatService
 
             $message->system = ['key' => $key, 'params' => $params] + ($texts !== [] ? ['texts' => $texts] : []);
             $message->save();
+
+            if ($inTransaction !== null) {
+                $inTransaction($message);
+            }
 
             $this->conversations->touchLastMessage($conversation, $message);
 
@@ -540,6 +553,10 @@ class ChatService
                 ? $userId === null || !RecordAccess::allows($conversation, $user, RecordAccess::SEND)
                 : !($this->conversations->participant($conversation, $user)?->isActive() ?? false))) {
             throw new InvalidArgumentException(__('filament-chat::chat.error_not_member'));
+        }
+
+        if (!app(ChatManager::class)->mayPost($user, $conversation)) {
+            throw new InvalidArgumentException(__('filament-chat::chat.read_only_hint'));
         }
 
         $result = DB::transaction(function () use ($conversation, $message, $user, $userId, $joins, $reaction): ?Reaction {

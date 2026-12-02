@@ -26,6 +26,7 @@ return [
     'unmute' => 'Ieslēgt skaņu',
     'muted' => 'Skaņa izslēgta',
     'left_hint' => 'Jūs pametāt šo grupu — tikai lasīšana.',
+    'read_only_hint' => 'Tikai lasīšanai.',
     'search' => 'Meklēt sarunās',
     'empty' => 'Sarunu vēl nav. Uzrakstiet kolēģim vai izveidojiet grupu.',
     'nothing_found' => 'Nekas nav atrasts',

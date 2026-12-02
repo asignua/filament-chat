@@ -2,6 +2,13 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.20.0 - 2026-12-02
+
+- Fixed: a conversation the person may read but not write in (a record conversation that `canWriteInRecordConversationsUsing()` or `lost_access: read_only` makes read-only) said «You left this group — read only.» in place of the composer. Only whoever did leave a group reads that now; everyone else reads the new `read_only_hint` («Read only.», in every language).
+- Fixed: a record conversation's subtitle ended on «Organisation ·» when no member followed the record type; the dot now shows only before something.
+- New seams for add-ons (Chat Pro 1.17): `ChatManager::mayPostUsing(fn (Model $user, Conversation $conversation): bool)` makes a conversation read-only for some members (no composer, reactions or edits; `ChatService::send()` and `react()` refuse them; leaving and muting still work; system messages and record conversations are not asked) and `ChatManager::mayPost()`; `ChatService::sendSystem(..., inTransaction:)` runs a closure in the system message's transaction; `ChatHook::SYSTEM_MESSAGE_AFTER` renders under a system message's text.
+- Upgrading: Composer bump. If you override the `left_hint` translation, add `read_only_hint` as well. Thanks to Twinded for the reports.
+
 ## v1.19.0 - 2026-12-02
 
 - New: `->closedUsing(fn (): bool)` per panel closes the chat for the current request (an admin acting in a panel on someone's behalf). While it says true the navigation item is gone and the page answers 403; the dock, the top-bar button, «Discuss in chat» and the real-time listener are not rendered; `ChatWindow` and `ChatDock` refuse every request (403); the person's broadcast channels are refused (outside any panel: when any chat panel is closed). `ChatManager::closed(?string $panelId)` for add-ons.

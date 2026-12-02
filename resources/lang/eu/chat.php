@@ -26,6 +26,7 @@ return [
     'unmute' => 'Desisilarazi',
     'muted' => 'Isilarazita',
     'left_hint' => 'Talde hau utzi duzu — irakurtzeko soilik.',
+    'read_only_hint' => 'Irakurtzeko soilik.',
     'search' => 'Bilatu elkarrizketak',
     'empty' => 'Oraindik ez dago elkarrizketarik. Idatzi lankide bati edo sortu talde bat.',
     'nothing_found' => 'Ez da ezer aurkitu',
