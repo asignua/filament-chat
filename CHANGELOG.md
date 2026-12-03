@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.20.2 - 2026-12-03
+
+- Docs: the README lists UUID / ULID keys, system messages and closing the chat for a request among the features, and the comparison with Chat Pro shows the support inbox, pins and polls and announcements. No code changes.
+
 ## v1.20.1 - 2026-12-03
 
 - Fixed: markup a `FEED_BEFORE` render hook returns sat in a plain wrapper, so a sticky bar in it (Chat Pro's pinned messages) scrolled away with the feed. The wrapper is now `display: contents`, and the bar stays at the top of the feed.
