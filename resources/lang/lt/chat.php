@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Atšaukti atsakymą',
     'reply_unknown' => 'Žinutė nepasiekiama',
     'new_messages' => 'Naujos žinutės',
+    'toast_burst' => ':count nauja žinutė|:count naujos žinutės|:count naujų žinučių',
     'message_deleted' => 'Žinutė ištrinta',
     'format_time' => 'H:i',
     'format_day' => 'm-d',

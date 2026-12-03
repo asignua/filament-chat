@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Жауапты болдырмау',
     'reply_unknown' => 'Хабарлама қолжетімсіз',
     'new_messages' => 'Жаңа хабарламалар',
+    'toast_burst' => ':count жаңа хабарлама',
     'message_deleted' => 'Хабарлама жойылды',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Жоопту токтотуу',
     'reply_unknown' => 'Билдирүү жеткиликсиз',
     'new_messages' => 'Жаңы билдирүүлөр',
+    'toast_burst' => ':count жаңы билдирүү',
     'message_deleted' => 'Билдирүү өчүрүлдү',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

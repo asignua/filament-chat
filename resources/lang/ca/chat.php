@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Cancel·la la resposta',
     'reply_unknown' => 'Missatge no disponible',
     'new_messages' => 'Missatges nous',
+    'toast_burst' => ':count missatge nou|:count missatges nous',
     'message_deleted' => 'Missatge eliminat',
     'format_time' => 'H:i',
     'format_day' => 'j M',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Откажи го одговорот',
     'reply_unknown' => 'Пораката не е достапна',
     'new_messages' => 'Нови пораки',
+    'toast_burst' => ':count нова порака|:count нови пораки',
     'message_deleted' => 'Пораката е избришана',
     'format_time' => 'H:i',
     'format_day' => 'j M',

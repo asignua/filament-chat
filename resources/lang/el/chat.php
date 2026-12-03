@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Ακύρωση απάντησης',
     'reply_unknown' => 'Το μήνυμα δεν είναι διαθέσιμο',
     'new_messages' => 'Νέα μηνύματα',
+    'toast_burst' => ':count νέο μήνυμα|:count νέα μηνύματα',
     'message_deleted' => 'Το μήνυμα διαγράφηκε',
     'format_time' => 'H:i',
     'format_day' => 'j M',

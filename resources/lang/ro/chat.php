@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Anulează răspunsul',
     'reply_unknown' => 'Mesaj indisponibil',
     'new_messages' => 'Mesaje noi',
+    'toast_burst' => ':count mesaj nou|:count mesaje noi|:count de mesaje noi',
     'message_deleted' => 'Mesaj șters',
     'format_time' => 'H:i',
     'format_day' => 'j M',

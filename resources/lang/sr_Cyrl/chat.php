@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Откажи одговор',
     'reply_unknown' => 'Порука није доступна',
     'new_messages' => 'Нове поруке',
+    'toast_burst' => ':count нова порука|:count нове поруке|:count нових порука',
     'message_deleted' => 'Порука је обрисана',
     'format_time' => 'H:i',
     'format_day' => 'd.m.',

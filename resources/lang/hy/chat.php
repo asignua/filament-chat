@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Չեղարկել պատասխանը',
     'reply_unknown' => 'Հաղորդագրությունը հասանելի չէ',
     'new_messages' => 'Նոր հաղորդագրություններ',
+    'toast_burst' => ':count նոր հաղորդագրություն',
     'message_deleted' => 'Հաղորդագրությունը ջնջվել է',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

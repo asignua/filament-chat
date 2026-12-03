@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Скасувати відповідь',
     'reply_unknown' => 'Повідомлення недоступне',
     'new_messages' => 'Нові повідомлення',
+    'toast_burst' => ':count нове повідомлення|:count нові повідомлення|:count нових повідомлень',
     'message_deleted' => 'Повідомлення видалено',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

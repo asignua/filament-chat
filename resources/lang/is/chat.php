@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Hætta við svar',
     'reply_unknown' => 'Skilaboð ekki tiltæk',
     'new_messages' => 'Ný skilaboð',
+    'toast_burst' => ':count ný skilaboð|:count ný skilaboð',
     'message_deleted' => 'Skilaboðum eytt',
     'format_time' => 'H:i',
     'format_day' => 'j. M',

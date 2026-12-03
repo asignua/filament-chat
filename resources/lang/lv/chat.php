@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Atcelt atbildi',
     'reply_unknown' => 'Ziņa nav pieejama',
     'new_messages' => 'Jaunas ziņas',
+    'toast_burst' => ':count jaunu ziņu|:count jauna ziņa|:count jaunas ziņas',
     'message_deleted' => 'Ziņa dzēsta',
     'format_time' => 'H:i',
     'format_day' => 'd.m.',

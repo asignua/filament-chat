@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Отказ от отговора',
     'reply_unknown' => 'Съобщението не е налично',
     'new_messages' => 'Нови съобщения',
+    'toast_burst' => ':count ново съобщение|:count нови съобщения',
     'message_deleted' => 'Съобщението е изтрито',
     'format_time' => 'H:i',
     'format_day' => 'j M',

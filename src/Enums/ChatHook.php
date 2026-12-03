@@ -34,6 +34,8 @@ enum ChatHook: string
 
     /**
      * Inside a system message's notice, after its text, above the time (not for a deleted one). Context: `message`.
+     * Closures run in registration order. An add-on that draws the notice itself (ChatManager::renderSystemMessageUsing())
+     * decides where this place goes in it.
      */
     case SYSTEM_MESSAGE_AFTER = 'system.message.after';
 

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Prekliči odgovor',
     'reply_unknown' => 'Sporočilo ni na voljo',
     'new_messages' => 'Nova sporočila',
+    'toast_burst' => ':count novo sporočilo|:count novi sporočili|:count nova sporočila|:count novih sporočil',
     'message_deleted' => 'Sporočilo je izbrisano',
     'format_time' => 'H:i',
     'format_day' => 'j. n.',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Ikkanċella t-tweġiba',
     'reply_unknown' => 'Il-messaġġ mhuwiex disponibbli',
     'new_messages' => 'Messaġġi ġodda',
+    'toast_burst' => ':count messaġġ ġdid|:count messaġġi ġodda|:count messaġġi ġodda|:count messaġġ ġdid',
     'message_deleted' => 'Il-messaġġ tħassar',
     'format_time' => 'H:i',
     'format_day' => 'j M',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Avbryt svar',
     'reply_unknown' => 'Meddelandet är inte tillgängligt',
     'new_messages' => 'Nya meddelanden',
+    'toast_burst' => ':count nytt meddelande|:count nya meddelanden',
     'message_deleted' => 'Meddelandet har tagits bort',
     'format_time' => 'H:i',
     'format_day' => 'j M',

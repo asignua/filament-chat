@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Zrušit odpověď',
     'reply_unknown' => 'Zpráva není dostupná',
     'new_messages' => 'Nové zprávy',
+    'toast_burst' => ':count nová zpráva|:count nové zprávy|:count nových zpráv',
     'message_deleted' => 'Zpráva byla smazána',
     'format_time' => 'H:i',
     'format_day' => 'j. n.',

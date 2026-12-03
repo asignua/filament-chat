@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Avbryt svar',
     'reply_unknown' => 'Meldingen er utilgjengelig',
     'new_messages' => 'Nye meldinger',
+    'toast_burst' => ':count ny melding|:count nye meldinger',
     'message_deleted' => 'Melding slettet',
     'format_time' => 'H:i',
     'format_day' => 'j. M',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'لغو پاسخ',
     'reply_unknown' => 'پیام در دسترس نیست',
     'new_messages' => 'پیام‌های جدید',
+    'toast_burst' => ':count پیام جدید',
     'message_deleted' => 'پیام حذف شد',
     'format_time' => 'H:i',
     'format_day' => 'M j',

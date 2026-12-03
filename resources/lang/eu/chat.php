@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Utzi erantzuna',
     'reply_unknown' => 'Mezua ez dago eskuragarri',
     'new_messages' => 'Mezu berriak',
+    'toast_burst' => ':count mezu berri|:count mezu berri',
     'message_deleted' => 'Mezua ezabatu da',
     'format_time' => 'H:i',
     'format_day' => 'm-d',

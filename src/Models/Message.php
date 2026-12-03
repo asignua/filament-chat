@@ -90,7 +90,7 @@ class Message extends Model
     public function preview(int $limit = 140): string
     {
         if ($this->isSystem()) {
-            return Str::limit($this->systemText(), $limit);
+            return Str::limit(app(ChatManager::class)->systemPreview($this, $this->systemText()), $limit);
         }
 
         if (trim($this->body) !== '') {

@@ -66,8 +66,10 @@ class TranslationsTest extends TestCase
      */
     private function placeholders(string $text): array
     {
+        // A plural string («:count message|:count messages») repeats its placeholders once per form, and the forms differ
+        // in number between languages: the set is compared.
         preg_match_all('/:[a-z_]+/', $text, $matches);
-        $found = $matches[0];
+        $found = array_values(array_unique($matches[0]));
         sort($found);
 
         return $found;

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Cavabı ləğv et',
     'reply_unknown' => 'Mesaj əlçatan deyil',
     'new_messages' => 'Yeni mesajlar',
+    'toast_burst' => ':count yeni mesaj',
     'message_deleted' => 'Mesaj silindi',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

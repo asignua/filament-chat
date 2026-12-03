@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Javobni bekor qilish',
     'reply_unknown' => 'Xabar mavjud emas',
     'new_messages' => 'Yangi xabarlar',
+    'toast_burst' => ':count ta yangi xabar',
     'message_deleted' => 'Xabar o\'chirildi',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

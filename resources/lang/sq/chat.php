@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Anulo përgjigjen',
     'reply_unknown' => 'Mesazhi nuk është i disponueshëm',
     'new_messages' => 'Mesazhe të reja',
+    'toast_burst' => ':count mesazh i ri|:count mesazhe të reja',
     'message_deleted' => 'Mesazhi u fshi',
     'format_time' => 'H:i',
     'format_day' => 'j M',

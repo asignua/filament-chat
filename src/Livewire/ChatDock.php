@@ -66,6 +66,9 @@ class ChatDock extends Component
     /** Class on <html> while pinned — the page makes room for the slide-over. */
     public const string PINNED_CLASS = 'fchat-pinned';
 
+    /** Messages of one conversation closer together than this share one toast (a burst of system messages, say). */
+    public const int BURST_SECONDS = 60;
+
     public bool $panelOpen = false;
 
     /**
@@ -83,6 +86,15 @@ class ChatDock extends Component
 
     /** ulid of the conversation open in the slide-over (decides about toasts). */
     public ?string $conversation = null;
+
+    /**
+     * When each conversation's toast was last shown (unix seconds): another message within {@see self::BURST_SECONDS}
+     * replaces that toast with «19 new messages» instead of adding one more.
+     *
+     * @var array<string, int>
+     */
+    #[Locked]
+    public array $toasted = [];
 
     /**
      * @return array<string, string>
@@ -165,9 +177,16 @@ class ChatDock extends Component
             return;
         }
 
-        Notification::make()
+        // A burst — several messages of one conversation in a row — keeps one toast: the same id replaces it, and it
+        // counts what is unread there.
+        $now = now()->getTimestamp();
+        $this->toasted = array_filter($this->toasted, fn (int $at): bool => $now - $at < self::BURST_SECONDS);
+        $unread = isset($this->toasted[$ulid]) ? app(ConversationRepository::class)->unreadIn($conversation, $user) : 1;
+        $this->toasted[$ulid] = $now;
+
+        Notification::make('fchat-toast-'.$ulid)
             ->title(NewMessageNotification::title($conversation, $message, $user))
-            ->body(NewMessageNotification::body($message))
+            ->body($unread > 1 ? e(trans_choice('filament-chat::chat.toast_burst', $unread, ['count' => $unread])) : NewMessageNotification::body($message))
             ->icon(Chat::icon())
             ->actions([
                 Action::make('reply')

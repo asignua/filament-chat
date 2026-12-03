@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Otkaži odgovor',
     'reply_unknown' => 'Poruka nije dostupna',
     'new_messages' => 'Nove poruke',
+    'toast_burst' => ':count nova poruka|:count nove poruke|:count novih poruka',
     'message_deleted' => 'Poruka je obrisana',
     'format_time' => 'H:i',
     'format_day' => 'd.m.',

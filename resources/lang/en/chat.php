@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Cancel reply',
     'reply_unknown' => 'Message unavailable',
     'new_messages' => 'New messages',
+    'toast_burst' => ':count new message|:count new messages',
     'message_deleted' => 'Message deleted',
     'format_time' => 'H:i',
     'format_day' => 'M j',

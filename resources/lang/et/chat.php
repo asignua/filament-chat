@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Tühista vastus',
     'reply_unknown' => 'Sõnum pole saadaval',
     'new_messages' => 'Uued sõnumid',
+    'toast_burst' => ':count uus sõnum|:count uut sõnumit',
     'message_deleted' => 'Sõnum kustutatud',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

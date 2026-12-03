@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Antwoord annuleren',
     'reply_unknown' => 'Bericht niet beschikbaar',
     'new_messages' => 'Nieuwe berichten',
+    'toast_burst' => ':count nieuw bericht|:count nieuwe berichten',
     'message_deleted' => 'Bericht verwijderd',
     'format_time' => 'H:i',
     'format_day' => 'j M',

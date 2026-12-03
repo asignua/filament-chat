@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'პასუხის გაუქმება',
     'reply_unknown' => 'შეტყობინება მიუწვდომელია',
     'new_messages' => 'ახალი შეტყობინებები',
+    'toast_burst' => ':count ახალი შეტყობინება',
     'message_deleted' => 'შეტყობინება წაშლილია',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

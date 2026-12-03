@@ -1078,6 +1078,12 @@ class ChatWindow extends Component implements HasActions, HasSchemas
             'me' => $user,
             // Renders the extensions' markup for a named place: {{ $hook(ChatHook::COMPOSER_TOOLS) }}.
             'hook' => fn (ChatHook $place, array $context = []): HtmlString => app(ChatManager::class)->state()->hooks->render($place, $this, ['conversation' => $current, ...$context]),
+            // An add-on's own markup for a system message (ChatManager::renderSystemMessageUsing()), or null.
+            'systemMessage' => fn (Message $message): ?HtmlString => $current === null ? null : app(ChatManager::class)->renderSystemMessage(
+                $message,
+                $current,
+                fn (): HtmlString => app(ChatManager::class)->state()->hooks->render(ChatHook::SYSTEM_MESSAGE_AFTER, $this, ['conversation' => $current, 'message' => $message]),
+            ),
             'tombstones' => $tombstones,
             'messageReferences' => $messageReferences,
             'conversations' => $conversations,

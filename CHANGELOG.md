@@ -2,6 +2,15 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.21.0 - 2026-12-03
+
+- New: every system message's row carries its key — `data-fchat-system-key="chat.annonces.nouveaute"` next to `data-fchat-system` — a stable handle for your CSS.
+- New: `ChatManager::renderSystemMessageUsing(fn (Message $message, Conversation $conversation, Closure $after) => …)` — an add-on draws system messages itself, inside the row; `$after()` prints the `SYSTEM_MESSAGE_AFTER` hooks where it puts them. Null — the chat's own notice. A deleted one keeps «Message deleted».
+- New: `ChatManager::systemPreviewUsing(fn (Message $message, string $text): string => …)` — the one line of the list, the toast and the bell for a system message.
+- Changed: a burst of messages in one conversation (within a minute) keeps one toast — the next replaces it and reads «19 new messages» — instead of one toast each. Translated into every locale.
+- Docs: `SYSTEM_MESSAGE_AFTER` closures run in registration order.
+- Upgrading: Composer bump. Thanks to Twinded for the request.
+
 ## v1.20.2 - 2026-12-03
 
 - Docs: the README lists UUID / ULID keys, system messages and closing the chat for a request among the features, and the comparison with Chat Pro shows the support inbox, pins and polls and announcements. No code changes.

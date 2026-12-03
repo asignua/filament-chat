@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Бекор кардани ҷавоб',
     'reply_unknown' => 'Паём дастнорас аст',
     'new_messages' => 'Паёмҳои нав',
+    'toast_burst' => ':count паёми нав',
     'message_deleted' => 'Паём нест карда шуд',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Äntwert ofbriechen',
     'reply_unknown' => 'Noriicht net verfügbar',
     'new_messages' => 'Nei Noriichten',
+    'toast_burst' => ':count nei Noriicht|:count nei Noriichten',
     'message_deleted' => 'Noriicht geläscht',
     'format_time' => 'H:i',
     'format_day' => 'j. M',

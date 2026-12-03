@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Support;
 
+use Asignua\FilamentChat\Enums\ChatHook;
 use Asignua\FilamentChat\FilamentChatPlugin;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
@@ -12,10 +13,13 @@ use Closure;
 use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\HtmlString;
 use LogicException;
 
 /**
@@ -99,6 +103,12 @@ final class ChatManager
 
     /** @var (Closure(Conversation, Message, Collection<int, Model>): iterable<mixed>)|null whatever the host's closure returns */
     private ?Closure $alsoNotify = null;
+
+    /** @var (Closure(Message, Conversation, Closure(): HtmlString): (Htmlable|Renderable|string|null))|null */
+    private ?Closure $renderSystemMessage = null;
+
+    /** @var (Closure(Message, string): string)|null */
+    private ?Closure $systemPreview = null;
 
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
@@ -270,6 +280,56 @@ final class ChatManager
     public function mayPostUsing(?Closure $rule): void
     {
         $this->mayPost = $rule;
+    }
+
+    /**
+     * An add-on (Chat Pro) draws system messages itself — the closure gets the message, the open conversation and
+     * `$after`, which returns what {@see ChatHook::SYSTEM_MESSAGE_AFTER} hooks print for it; what it returns goes inside
+     * the feed row (`[data-fchat-system][data-fchat-system-key]`) in place of the notice. Null from the closure — the
+     * chat's own notice. Not asked for a deleted one («Message deleted» stays). Installation-wide.
+     *
+     * @param (Closure(Message $message, Conversation $conversation, Closure(): HtmlString $after): (Htmlable|Renderable|string|null))|null $render
+     */
+    public function renderSystemMessageUsing(?Closure $render): void
+    {
+        $this->renderSystemMessage = $render;
+    }
+
+    /**
+     * The add-on's markup for a system message ({@see renderSystemMessageUsing()}); null — the chat's own notice.
+     *
+     * @param Closure(): HtmlString $after
+     */
+    public function renderSystemMessage(Message $message, Conversation $conversation, Closure $after): ?HtmlString
+    {
+        $result = $this->renderSystemMessage !== null ? ($this->renderSystemMessage)($message, $conversation, $after) : null;
+
+        return match (true) {
+            $result === null => null,
+            $result instanceof Htmlable => new HtmlString($result->toHtml()),
+            $result instanceof Renderable => new HtmlString($result->render()),
+            default => new HtmlString((string) $result),
+        };
+    }
+
+    /**
+     * An add-on (Chat Pro) turns a system message's text into the one line of the list, the toast and the bell — the
+     * closure gets the message and its text in the current locale (Markdown made plain, say). Null — the text as is.
+     * Installation-wide.
+     *
+     * @param (Closure(Message $message, string $text): string)|null $preview
+     */
+    public function systemPreviewUsing(?Closure $preview): void
+    {
+        $this->systemPreview = $preview;
+    }
+
+    /**
+     * A system message's text for one line ({@see systemPreviewUsing()}).
+     */
+    public function systemPreview(Message $message, string $text): string
+    {
+        return $this->systemPreview !== null ? ($this->systemPreview)($message, $text) : $text;
     }
 
     /**

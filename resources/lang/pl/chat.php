@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Anuluj odpowiedź',
     'reply_unknown' => 'Wiadomość niedostępna',
     'new_messages' => 'Nowe wiadomości',
+    'toast_burst' => ':count nowa wiadomość|:count nowe wiadomości|:count nowych wiadomości',
     'message_deleted' => 'Wiadomość usunięta',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

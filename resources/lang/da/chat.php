@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Annuller svar',
     'reply_unknown' => 'Beskeden er ikke tilgængelig',
     'new_messages' => 'Nye beskeder',
+    'toast_burst' => ':count ny besked|:count nye beskeder',
     'message_deleted' => 'Besked slettet',
     'format_time' => 'H:i',
     'format_day' => 'j. M',

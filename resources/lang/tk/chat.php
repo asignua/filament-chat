@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Jogaby ýatyrmak',
     'reply_unknown' => 'Habar elýeterli däl',
     'new_messages' => 'Täze habarlar',
+    'toast_burst' => ':count täze habar',
     'message_deleted' => 'Habar pozuldy',
     'format_time' => 'H:i',
     'format_day' => 'd.m',

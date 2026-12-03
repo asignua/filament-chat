@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Cealaigh an freagra',
     'reply_unknown' => 'Níl an teachtaireacht ar fáil',
     'new_messages' => 'Teachtaireachtaí nua',
+    'toast_burst' => ':count teachtaireacht nua|:count theachtaireacht nua|:count teachtaireacht nua',
     'message_deleted' => 'Scriosadh an teachtaireacht',
     'format_time' => 'H:i',
     'format_day' => 'j M',

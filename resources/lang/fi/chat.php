@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Peruuta vastaus',
     'reply_unknown' => 'Viesti ei ole saatavilla',
     'new_messages' => 'Uudet viestit',
+    'toast_burst' => ':count uusi viesti|:count uutta viestiä',
     'message_deleted' => 'Viesti poistettu',
     'format_time' => 'H:i',
     'format_day' => 'j.n.',

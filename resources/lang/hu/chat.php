@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Válasz elvetése',
     'reply_unknown' => 'Az üzenet nem érhető el',
     'new_messages' => 'Új üzenetek',
+    'toast_burst' => ':count új üzenet',
     'message_deleted' => 'Üzenet törölve',
     'format_time' => 'H:i',
     'format_day' => 'M j.',

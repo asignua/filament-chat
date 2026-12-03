@@ -100,6 +100,7 @@ return [
     'cancel_reply' => 'Antwort abbrechen',
     'reply_unknown' => 'Nachricht nicht verfügbar',
     'new_messages' => 'Neue Nachrichten',
+    'toast_burst' => ':count neue Nachricht|:count neue Nachrichten',
     'message_deleted' => 'Nachricht gelöscht',
     'format_time' => 'H:i',
     'format_day' => 'j. M',
