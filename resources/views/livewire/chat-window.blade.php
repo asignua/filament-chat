@@ -290,7 +290,8 @@
                 })"
             >
                 @if (($feedBefore = $hook(ChatHook::FEED_BEFORE))->isNotEmpty())
-                    <div wire:key="fchat-hook-feed-before">{{ $feedBefore }}</div>
+                    {{-- display: contents — a sticky bar of an add-on (Chat Pro's pinned messages) sticks to the feed, not to this wrapper. --}}
+                    <div wire:key="fchat-hook-feed-before" style="display: contents">{{ $feedBefore }}</div>
                 @endif
                 @if ($hasOlder)
                     <div class="pb-2 text-center">
