@@ -23,6 +23,7 @@ Works with or without a websocket server: turn real-time on with one environment
 - [Installation](#installation)
 - [Configuration](#configuration) — users, features, messages, interface, models & tables
 - [Record references](#record-references) — which records, who sees them, drag & drop, "Discuss in chat"
+- [Multi-tenancy](#multi-tenancy) — a chat per Filament tenant, or your own tenancy
 - [Real-time delivery](#real-time-delivery) — Reverb, Docker, nginx, Pusher, polling
 - [Notifications](#notifications)
 - [Translations](#translations) — your language, your own wording
@@ -47,12 +48,18 @@ Works with or without a websocket server: turn real-time on with one environment
 | Real time over Reverb / Pusher / Ably, or polling | ✓ | ✓ |
 | Presence: green "online" dot and "last seen", real time or polling | ✓ | ✓ |
 | **Multi-tenancy**: separate chats per Filament tenant (or your own tenancy) | ✓ | ✓ |
+| Integer, **UUID and ULID** user and record keys | ✓ | ✓ |
+| System messages: no author, shown in each reader's language, sent from your code | ✓ | ✓ |
+| Close the chat for a request (an admin acting in a panel on someone's behalf) | ✓ | ✓ |
 | RTL, dark mode, 47 languages | ✓ | ✓ |
 | Several chat panels (each with its own people, references and tenancy), shared or per-panel conversations | one panel | ✓ |
 | Record conversations: one discussion per record for everyone who may see it, from a button on the record page; read-only for whom you choose, or not opened in a panel | | ✓ |
 | Hide read receipts from some people (who sees that whom has read) | | ✓ |
 | Moderation: ring moderators about record discussions, send limits, audit events for deletions | | ✓ |
 | Retention, record discussions following merged or deleted records, a person's data export | | ✓ |
+| Support inbox for record discussions: waiting for a reply, claim, resolve; reminders; saved replies | | ✓ |
+| Pinned messages and polls | | ✓ |
+| Announcements: system messages with files and a link, groups read-only for their members | | ✓ |
 | File attachments: drag & drop, paperclip, **paste a screenshot** from the clipboard | | ✓ |
 | Image lightbox, one-click file download | | ✓ |
 | Delete your own messages | | ✓ |
@@ -98,6 +105,9 @@ Dark mode:
 | **Where** | A full **Chat** page and a **top-bar button** with a slide-over; on wide screens the slide-over can be **pinned** as a split screen that stays open across pages. |
 | **Unread** | Counters in the navigation, on the button, in the browser tab title and on the favicon; a bell notification on the first unread message of a conversation and on every mention; a "Reply" toast. |
 | **Mute** | Each person can mute a conversation from its header (🔕): no bell for new messages, no toast, and it is left out of the total unread count; the conversation keeps its own (gray) count in the list. A mention still rings. |
+| **System messages** | A notice no person wrote — «The event was published» — from your code: a translation key shown to every reader in their own language, unread and rung like any message; see [Writing from your code](#writing-from-your-code). |
+| **UUID / ULID** | User models with integer, UUID or ULID keys (`HasUuids`, `HasUlids`), and records with any of them in references — see [Users](#users). |
+| **Closing the chat** | `->closedUsing(fn (): bool => …)` closes the chat in a panel for the current request — while an admin acts there on someone's behalf, say: no page, slide-over or real-time channels. |
 | **Multi-tenancy** | With `$panel->tenant(...)` conversations, people, unread counters, presence, bell links and real-time channels are kept per tenant — see [Multi-tenancy](#multi-tenancy). |
 | **Privacy** | A conversation is visible to its members only — admins included. Messages are never deleted. |
 | **RTL** | Right-to-left locales (Persian…) are supported: the layout mirrors with Filament's `dir="rtl"`, message text picks its own direction. |
