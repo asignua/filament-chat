@@ -2,7 +2,7 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
-## v1.22.0 - Unreleased
+## v1.22.0 - 2026-12-04
 
 - New: `MessageNotified` event: whom a message rings (mentions / first unread), also with database notifications off. `sendSystem(notify:)` closures are now also asked when bells are off, if something listens.
 
