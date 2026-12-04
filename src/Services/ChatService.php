@@ -9,6 +9,7 @@ use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Enums\Reaction;
 use Asignua\FilamentChat\Events\ChatUpdated;
 use Asignua\FilamentChat\Events\MessageEdited;
+use Asignua\FilamentChat\Events\MessageNotified;
 use Asignua\FilamentChat\Events\MessageSent;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
@@ -30,6 +31,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use LogicException;
@@ -121,28 +123,7 @@ class ChatService
             $author,
         );
 
-        if (ChatConfig::databaseNotifications()) {
-            $this->notifyAlso($conversation, $message, $author, $members);
-
-            // Only those an add-on lets be notified about a record conversation (a mention included).
-            $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
-            // Someone detached from the tenant since is still a member of the conversation, but gets no text of it.
-            $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
-            $muted = $this->conversations->mutedMemberIds($conversation);
-
-            foreach ($members as $member) {
-                if (!Keys::in($member->getKey(), $belonging) || Keys::same($member->getKey(), $author->getKey()) || !method_exists($member, 'notify')) {
-                    continue;
-                }
-
-                // A mention always rings, even in a muted conversation; otherwise only the first unread message does.
-                if (Keys::in($member->getKey(), $mentions)) {
-                    $member->notify(new MentionNotification($conversation, $message));
-                } elseif (!Keys::in($member->getKey(), $muted) && $this->conversations->unreadIn($conversation, $member) === 1) {
-                    $member->notify(new NewMessageNotification($conversation, $message));
-                }
-            }
-        }
+        $this->ring($conversation, $message, $author, $members, $mentions, true, true);
 
         // After the commit — and after the host's own transaction, if the call sits in one.
         DB::afterCommit(static fn () => MessageSent::dispatch($message));
@@ -217,23 +198,104 @@ class ChatService
             $message,
         );
 
-        if ($notify !== false && ChatConfig::databaseNotifications()) {
-            $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
-            $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
-            $muted = $this->conversations->mutedMemberIds($conversation);
+        $this->ring($conversation, $message, null, $members, [], $notify, true);
 
-            foreach ($members as $member) {
-                if (Keys::in($member->getKey(), $belonging) && !Keys::in($member->getKey(), $muted) && method_exists($member, 'notify')
-                    && ($notify === true || $notify($member, $message) === true)
-                    && $this->conversations->unreadIn($conversation, $member) === 1) {
+        DB::afterCommit(static fn () => MessageSent::dispatch($message));
+
+        return $message;
+    }
+
+    /**
+     * Whom a message rings, and the bells and the {@see MessageNotified} event that follow. The lists are worked out when
+     * the bells are on or something listens to the event; the bells go only when they are on, and only to those who
+     * `notify()`; the event is dispatched after the commit when somebody is rung. `$entire` is false for an edit:
+     * only the new mentions ring, no first-unread message, no add-on's extra people.
+     *
+     * @param Collection<int, Model>             $members
+     * @param list<int|string>                   $mentions
+     * @param bool|Closure(Model, Message): bool $notify
+     */
+    private function ring(Conversation $conversation, Message $message, ?Model $author, Collection $members, array $mentions, bool|Closure $notify, bool $entire): void
+    {
+        $bells = ChatConfig::databaseNotifications();
+
+        if (!$bells && !Event::hasListeners(MessageNotified::class)) {
+            return;
+        }
+
+        $also = $entire ? $this->alsoNotified($conversation, $message, $author, $members) : new Collection;
+        [$mentioned, $rung] = $this->ringList($conversation, $message, $author, $members, $mentions, $notify, $entire);
+        $rung = $rung->concat($also);
+
+        if ($bells) {
+            foreach ($also as $person) {
+                if (method_exists($person, 'notify')) {
+                    $person->notify(new NewMessageNotification($conversation, $message));
+                }
+            }
+
+            foreach ($mentioned as $member) {
+                if (method_exists($member, 'notify')) {
+                    $member->notify(new MentionNotification($conversation, $message));
+                }
+            }
+
+            foreach ($rung->diff($also) as $member) {
+                if (method_exists($member, 'notify')) {
                     $member->notify(new NewMessageNotification($conversation, $message));
                 }
             }
         }
 
-        DB::afterCommit(static fn () => MessageSent::dispatch($message));
+        if ($mentioned->isNotEmpty() || $rung->isNotEmpty()) {
+            $keys = fn (Collection $people): array => array_values($people->map(fn (Model $person): int|string => $person->getKey())->all());
+            $event = new MessageNotified($message, $keys($mentioned), $keys($rung));
 
-        return $message;
+            DB::afterCommit(static fn () => Event::dispatch($event));
+        }
+    }
+
+    /**
+     * The members a message rings: a mention always (even in a muted conversation), otherwise — for a whole message —
+     * the first unread one, and not for a muted conversation or when `$notify` says no.
+     *
+     * @param Collection<int, Model>             $members
+     * @param list<int|string>                   $mentions
+     * @param bool|Closure(Model, Message): bool $notify
+     *
+     * @return array{0: Collection<int, Model>, 1: Collection<int, Model>} mentioned, rung
+     */
+    private function ringList(Conversation $conversation, Message $message, ?Model $author, Collection $members, array $mentions, bool|Closure $notify, bool $entire): array
+    {
+        $mentioned = new Collection;
+        $rung = new Collection;
+
+        if ($notify === false) {
+            return [$mentioned, $rung];
+        }
+
+        // Only those an add-on lets be notified about a record conversation (a mention included).
+        $members = RecordAccess::filter($conversation, $members, RecordAccess::NOTIFY);
+        // Someone detached from the tenant since is still a member of the conversation, but gets no text of it.
+        $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
+        $muted = $entire ? $this->conversations->mutedMemberIds($conversation) : [];
+
+        foreach ($members as $member) {
+            if (!Keys::in($member->getKey(), $belonging) || ($author !== null && Keys::same($member->getKey(), $author->getKey()))) {
+                continue;
+            }
+
+            // A mention always rings, even in a muted conversation; otherwise only the first unread message does.
+            if (Keys::in($member->getKey(), $mentions)) {
+                $mentioned->push($member);
+            } elseif ($entire && !Keys::in($member->getKey(), $muted)
+                && ($notify === true || $notify($member, $message) === true)
+                && $this->conversations->unreadIn($conversation, $member) === 1) {
+                $rung->push($member);
+            }
+        }
+
+        return [$mentioned, $rung];
     }
 
     /**
@@ -243,16 +305,18 @@ class ChatService
      * returned for, without joining.
      *
      * @param Collection<int, Model> $members the active members
+     *
+     * @return Collection<int, Model>
      */
-    private function notifyAlso(Conversation $conversation, Message $message, Model $author, Collection $members): void
+    private function alsoNotified(Conversation $conversation, Message $message, ?Model $author, Collection $members): Collection
     {
         $resolver = app(ChatManager::class)->alsoNotifyResolver();
 
         if ($resolver === null || !RecordAccess::decides($conversation)) {
-            return;
+            return new Collection;
         }
 
-        $taken = [ChatUsers::broadcastKey($author) => true];
+        $taken = $author !== null ? [ChatUsers::broadcastKey($author) => true] : [];
 
         foreach ($members as $member) {
             $taken[ChatUsers::broadcastKey($member)] = true;
@@ -270,16 +334,12 @@ class ChatService
         $people = RecordAccess::filter($conversation, $people, RecordAccess::NOTIFY);
 
         if ($people->isEmpty()) {
-            return;
+            return $people;
         }
 
         $belonging = Tenancy::belonging($conversation, array_values($people->map(fn (Model $person): int|string => $person->getKey())->all()));
 
-        foreach ($people as $person) {
-            if (Keys::in($person->getKey(), $belonging) && method_exists($person, 'notify')) {
-                $person->notify(new NewMessageNotification($conversation, $message));
-            }
-        }
+        return $people->filter(fn (Model $person): bool => Keys::in($person->getKey(), $belonging))->values();
     }
 
     /**
@@ -311,18 +371,11 @@ class ChatService
 
         $this->broadcast($conversation, $this->conversations->activeMemberKeys($conversation));
 
-        if ($added !== [] && ChatConfig::databaseNotifications()) {
-            $members = $this->conversations->audience($conversation, RecordAccess::NOTIFY);
-            $belonging = Tenancy::belonging($conversation, array_values($members->map(fn (Model $member): int|string => $member->getKey())->all()));
-
-            foreach ($members as $member) {
-                if (Keys::in($member->getKey(), $belonging) && Keys::in($member->getKey(), $added) && method_exists($member, 'notify')) {
-                    $member->notify(new MentionNotification($conversation, $message));
-                }
-            }
-        }
-
         DB::afterCommit(static fn () => MessageEdited::dispatch($message, $user, $previousBody));
+
+        if ($added !== []) {
+            $this->ring($conversation, $message, $user, $this->conversations->audience($conversation, RecordAccess::NOTIFY), $added, true, false);
+        }
 
         return $message;
     }

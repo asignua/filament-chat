@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.22.0 - Unreleased
+
+- New: `MessageNotified` event: whom a message rings (mentions / first unread), also with database notifications off. `sendSystem(notify:)` closures are now also asked when bells are off, if something listens.
+
 ## v1.21.0 - 2026-12-03
 
 - New: every system message's row carries its key — `data-fchat-system-key="chat.annonces.nouveaute"` next to `data-fchat-system` — a stable handle for your CSS.
