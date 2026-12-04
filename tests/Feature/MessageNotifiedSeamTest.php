@@ -28,6 +28,9 @@ class MessageNotifiedSeamTest extends TestCase
     /** @var list<array{mentioned: list<int|string>, rung: list<int|string>}> */
     private array $heard = [];
 
+    /** @var list<string> ability:key pairs the record-access closure allows */
+    private array $allowed = [];
+
     protected function setUp(): void
     {
         parent::setUp();

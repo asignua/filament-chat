@@ -224,8 +224,9 @@ class ChatService
         }
 
         $also = $withAlso ? $this->alsoNotified($conversation, $message, $author, $members) : new Collection;
+        // Kept apart from the members the message rings ($also never holds a member): each list gets its bells, and only
+        // the keys are merged for the event.
         [$mentioned, $rung] = $this->ringList($conversation, $message, $author, $members, $mentions, $notify, $entire);
-        $rung = $rung->concat($also);
 
         if ($bells) {
             foreach ($also as $person) {
@@ -240,16 +241,16 @@ class ChatService
                 }
             }
 
-            foreach ($rung->diff($also) as $member) {
+            foreach ($rung as $member) {
                 if (method_exists($member, 'notify')) {
                     $member->notify(new NewMessageNotification($conversation, $message));
                 }
             }
         }
 
-        if ($mentioned->isNotEmpty() || $rung->isNotEmpty()) {
+        if ($mentioned->isNotEmpty() || $rung->isNotEmpty() || $also->isNotEmpty()) {
             $keys = fn (Collection $people): array => array_values($people->map(fn (Model $person): int|string => $person->getKey())->all());
-            $event = new MessageNotified($message, $keys($mentioned), $keys($rung));
+            $event = new MessageNotified($message, $keys($mentioned), [...$keys($rung), ...$keys($also)]);
 
             DB::afterCommit(static fn () => Event::dispatch($event));
         }
