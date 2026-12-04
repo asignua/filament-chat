@@ -895,6 +895,10 @@ $chat->mentionablesUsing(fn (Conversation $conversation, Model $author, string $
 // author or a member; every message they are returned for, without joining). Without a resolver: the members only.
 $chat->alsoNotifyUsing(fn (Conversation $conversation, Message $message, Collection $members): iterable => …);
 
+// Listen to whom a message rings (the Web Push of Chat Pro does): `MessageNotified` carries the message, the ids of those
+// mentioned and of those rung by it, also with database notifications off.
+Event::listen(MessageNotified::class, fn (MessageNotified $event) => …); // $event->message, ->mentioned, ->rung
+
 // Hide some readers' read status from some people: true keeps $viewer from seeing that $reader read their messages
 // (no ✓✓, no name in the hint, no socket event); a hidden reader is not counted. Without a rule everyone's shows.
 $chat->hideReadReceiptsUsing(fn (Model $reader, Model $viewer, Conversation $conversation): bool => …);
