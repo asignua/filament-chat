@@ -7,6 +7,7 @@ namespace Asignua\FilamentChat\Tests\Feature;
 use Asignua\FilamentChat\Events\MessageNotified;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
+use Asignua\FilamentChat\Notifications\NewMessageNotification;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Services\ChatService;
 use Asignua\FilamentChat\Support\ChatManager;
@@ -206,5 +207,28 @@ class MessageNotifiedSeamTest extends TestCase
         $this->send($chat, $org, 'hello');
 
         $this->assertSame([['mentioned' => [], 'rung' => [$moderator->getKey()]]], $this->heard);
+    }
+
+    public function test_system_messages_do_not_ring_the_also_notify_people(): void
+    {
+        Notification::fake();
+        [$org, $moderator] = [$this->user(), $this->user()];
+
+        foreach ([$org, $moderator] as $person) {
+            foreach ([RecordAccess::VIEW, RecordAccess::SEND, RecordAccess::LIST, RecordAccess::NOTIFY] as $ability) {
+                $this->allowed[] = $ability.':'.$person->getKey();
+            }
+        }
+
+        app(ChatManager::class)->recordAccessUsing(fn (Conversation $c, Model $u, string $a): bool => in_array($a.':'.$u->getKey(), $this->allowed, true));
+        $chat = app(ConversationRepository::class)->createForSubject($this->note(), $org);
+        app(ChatManager::class)->alsoNotifyUsing(fn (): array => [$moderator]);
+
+        app(ChatService::class)->sendSystem($chat, 'chat.system.test', notify: true);
+        app(ChatService::class)->sendSystem($chat, 'chat.system.test', notify: false);
+
+        Notification::assertNotSentTo($moderator, NewMessageNotification::class);
+        // The member (the first unread of the notify: true one) is rung; the moderator never.
+        $this->assertSame([['mentioned' => [], 'rung' => [$org->getKey()]]], $this->heard);
     }
 }

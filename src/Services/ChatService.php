@@ -123,7 +123,7 @@ class ChatService
             $author,
         );
 
-        $this->ring($conversation, $message, $author, $members, $mentions, true, true);
+        $this->ring($conversation, $message, $author, $members, $mentions, true, true, true);
 
         // After the commit — and after the host's own transaction, if the call sits in one.
         DB::afterCommit(static fn () => MessageSent::dispatch($message));
@@ -209,13 +209,13 @@ class ChatService
      * Whom a message rings, and the bells and the {@see MessageNotified} event that follow. The lists are worked out when
      * the bells are on or something listens to the event; the bells go only when they are on, and only to those who
      * `notify()`; the event is dispatched after the commit when somebody is rung. `$entire` is false for an edit:
-     * only the new mentions ring, no first-unread message, no add-on's extra people.
+     * only the new mentions ring, no first-unread message; `$withAlso` adds the add-on's extra people (a sent message only).
      *
      * @param Collection<int, Model>             $members
      * @param list<int|string>                   $mentions
      * @param bool|Closure(Model, Message): bool $notify
      */
-    private function ring(Conversation $conversation, Message $message, ?Model $author, Collection $members, array $mentions, bool|Closure $notify, bool $entire): void
+    private function ring(Conversation $conversation, Message $message, ?Model $author, Collection $members, array $mentions, bool|Closure $notify, bool $entire, bool $withAlso = false): void
     {
         $bells = ChatConfig::databaseNotifications();
 
@@ -223,7 +223,7 @@ class ChatService
             return;
         }
 
-        $also = $entire ? $this->alsoNotified($conversation, $message, $author, $members) : new Collection;
+        $also = $withAlso ? $this->alsoNotified($conversation, $message, $author, $members) : new Collection;
         [$mentioned, $rung] = $this->ringList($conversation, $message, $author, $members, $mentions, $notify, $entire);
         $rung = $rung->concat($also);
 
