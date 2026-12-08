@@ -2,6 +2,12 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.22.1 - 2026-12-08
+
+- Fix: apps that call `Date::use(CarbonImmutable::class)` got a TypeError when rendering a conversation with a history limit (`MessageRepository::lastUntil()` and `ConversationRepository::historyLimit()`). Date parameters and return types are now `Carbon\CarbonInterface`, model annotations too.
+- The test suite also runs with immutable dates (extra CI step).
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.22.0 - 2026-12-04
 
 - New: `MessageNotified` event: whom a message rings (mentions / first unread), also with database notifications off. `sendSystem(notify:)` closures are now also asked when bells are off, if something listens.

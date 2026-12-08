@@ -9,11 +9,11 @@ use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -32,9 +32,9 @@ use Illuminate\Support\Str;
  * @property int|null $reply_to_id
  * @property list<int|string>|null $mentions
  * @property array<string, mixed>|null $system a system message: `key` (translation key) and `params`
- * @property Carbon|null $edited_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $edited_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read Model|null $author
  * @property-read Conversation $conversation
  * @property-read Message|null $replyTo

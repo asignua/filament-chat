@@ -6,9 +6,9 @@ namespace Asignua\FilamentChat\Models;
 
 use Asignua\FilamentChat\Concerns\HasPublicUlid;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * A member of a conversation: since when, whether they left, how far they read.
@@ -18,12 +18,12 @@ use Illuminate\Support\Carbon;
  * @property int $conversation_id
  * @property int|string $user_id
  * @property int|null $last_read_message_id
- * @property Carbon|null $last_read_at
- * @property Carbon|null $joined_at
- * @property Carbon|null $left_at
- * @property Carbon|null $muted_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $last_read_at
+ * @property CarbonInterface|null $joined_at
+ * @property CarbonInterface|null $left_at
+ * @property CarbonInterface|null $muted_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read Conversation $conversation
  * @property-read Model|null $user
  */

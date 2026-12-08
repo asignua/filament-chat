@@ -9,11 +9,11 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\Keys;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
 /**
@@ -74,7 +74,7 @@ class MessageRepository
     /**
      * The author's latest message in the conversation — "edit last" (↑ in an empty composer).
      */
-    public function lastBy(Conversation $conversation, Model $author, ?Carbon $until = null, ?Closure $scope = null): ?Message
+    public function lastBy(Conversation $conversation, Model $author, ?CarbonInterface $until = null, ?Closure $scope = null): ?Message
     {
         return $this->query($conversation, $scope)
             ->where('user_id', $author->getKey())
@@ -89,7 +89,7 @@ class MessageRepository
      *
      * @return Collection<int, Message>
      */
-    public function latest(Conversation $conversation, int $limit, ?Carbon $until = null, ?Closure $scope = null): Collection
+    public function latest(Conversation $conversation, int $limit, ?CarbonInterface $until = null, ?Closure $scope = null): Collection
     {
         return $this->query($conversation, $scope)
             ->when($until !== null, fn (Builder $query): Builder => $query->where('created_at', '<=', $until))
@@ -105,7 +105,7 @@ class MessageRepository
     /**
      * id of the newest message (up to `$until`, see latest()).
      */
-    public function latestId(Conversation $conversation, ?Carbon $until = null, ?Closure $scope = null): ?int
+    public function latestId(Conversation $conversation, ?CarbonInterface $until = null, ?Closure $scope = null): ?int
     {
         $id = $this->query($conversation, $scope)
             ->when($until !== null, fn (Builder $query): Builder => $query->where('created_at', '<=', $until))
@@ -192,7 +192,7 @@ class MessageRepository
      * The first message after the reader's read pointer written by someone else
      * (a deleted author counts as someone else).
      */
-    public function firstUnread(Conversation $conversation, Model $reader, ?int $after, ?Carbon $until = null, ?Closure $scope = null): ?Message
+    public function firstUnread(Conversation $conversation, Model $reader, ?int $after, ?CarbonInterface $until = null, ?Closure $scope = null): ?Message
     {
         return $this->query($conversation, $scope)
             ->where(fn (Builder $query): Builder => $query->whereNull('user_id')->orWhere('user_id', '!=', $reader->getKey()))
@@ -206,7 +206,7 @@ class MessageRepository
      * How many messages, from this one to the newest (within `$until`) — how much
      * the feed must load for the message to be in it.
      */
-    public function countFrom(Conversation $conversation, int $messageId, ?Carbon $until = null, ?Closure $scope = null): int
+    public function countFrom(Conversation $conversation, int $messageId, ?CarbonInterface $until = null, ?Closure $scope = null): int
     {
         return $this->query($conversation, $scope)
             ->where('id', '>=', $messageId)
@@ -217,7 +217,7 @@ class MessageRepository
     /**
      * The latest message up to a moment — what someone who left a group last saw.
      */
-    public function lastUntil(Conversation $conversation, Carbon $until, ?Closure $scope = null): ?Message
+    public function lastUntil(Conversation $conversation, CarbonInterface $until, ?Closure $scope = null): ?Message
     {
         return $this->query($conversation, $scope)
             ->where('created_at', '<=', $until)

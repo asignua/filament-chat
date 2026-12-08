@@ -11,12 +11,12 @@ use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\References\ReferenceType;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Carbon;
 
 /**
  * A direct conversation (two people; `direct_key` keeps one per pair), a
@@ -35,9 +35,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $subject_type
  * @property string|null $subject_id
  * @property string|null $subject_key
- * @property Carbon|null $last_message_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $last_message_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read Model|null $creator
  * @property-read Message|null $latestMessage
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Message> $messages

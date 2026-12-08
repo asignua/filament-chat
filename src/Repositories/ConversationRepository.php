@@ -16,13 +16,13 @@ use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\PanelScope;
 use Asignua\FilamentChat\Support\RecordAccess;
 use Asignua\FilamentChat\Support\Tenancy;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -393,7 +393,7 @@ class ConversationRepository
      * add-on decides about a record conversation ({@see RecordAccess::decides()}): reading it is for whoever may view
      * it, and one who left reads what someone who never wrote reads.
      */
-    public function historyLimit(Conversation $conversation, Model $user): ?Carbon
+    public function historyLimit(Conversation $conversation, Model $user): ?CarbonInterface
     {
         if (RecordAccess::decides($conversation)) {
             return null;

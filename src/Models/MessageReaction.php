@@ -7,9 +7,9 @@ namespace Asignua\FilamentChat\Models;
 use Asignua\FilamentChat\Concerns\HasPublicUlid;
 use Asignua\FilamentChat\Enums\Reaction;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * One person's reaction to a message — at most one per person per message.
@@ -19,8 +19,8 @@ use Illuminate\Support\Carbon;
  * @property int $chat_message_id
  * @property int|string $user_id
  * @property Reaction $reaction
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property-read Message $message
  * @property-read Model|null $user
  */
