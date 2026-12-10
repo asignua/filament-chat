@@ -2,13 +2,12 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
-## v1.23.0 - unreleased
+## v1.23.0 - 2026-12-10
 
-- New: agent messages — code can post under an agent identity (key, name, avatar) with no user account, and the chat window shows it exactly like a person's message: name, avatar, series, quote, "replying to" bar and the conversation list's preview; in a direct conversation only the agent is named, the person is not. `ChatService::sendAsAgent()` posts one with the side effects of a person's message (unread, bells, mentions, replies, broadcast); the `add_agent_to_filament_chat_messages` migration adds a nullable `agent` JSON column (run `php artisan filament-chat:install`); `ChatManager::agentProfileUsing()` is the seam for add-ons to keep an agent's current name and avatar; `Message::isAgent()`, `agent()`, `authorKey()`, and `Asignua\FilamentChat\Data\AgentAuthor`. A row carries `data-fchat-agent="key"` for your CSS. The public API comes with Chat Pro.
-- The migration `add_agent_to_filament_chat_messages` is needed only for agent messages; nothing else changes without it.
+- New: agent messages, a seam for add-ons (the public API comes with Chat Pro). `ChatService::sendAsAgent()` posts under an agent identity (`Asignua\FilamentChat\Data\AgentAuthor`: key, name, avatar) with no user account and the side effects of a person's message: unread, bells, mentions, replies, broadcast. The window shows it like a person's message (name, avatar or initials, series, quote, "replying to" bar, list preview), in a direct conversation too. Rows carry `data-fchat-agent="key"`. `ChatManager::agentProfileUsing()` lets an add-on supply an agent's current name and avatar; `Message::isAgent()`, `agent()`, `authorKey()`.
 - Changed: `MessageRepository::create()` now takes `?Model $author` and an optional `?AgentAuthor $agent`; app subclasses that override it must update their signature.
-- Changed: host listeners of `MessageSent` / `MessageNotified` that treated `user_id === null` as a system message should use `$message->isSystem()` / `isAgent()`, since an agent message has no user either.
-- Upgrading: Composer bump; run `php artisan filament-chat:install` only if you want agent messages.
+- Changed: listeners of `MessageSent` / `MessageNotified` that read `user_id === null` as a system message should use `$message->isSystem()` / `isAgent()`.
+- Upgrading: Composer bump. The new `add_agent_to_filament_chat_messages` migration (`php artisan filament-chat:install`) is needed only for agent messages; nothing else changes without it.
 
 ## v1.22.1 - 2026-12-08
 
