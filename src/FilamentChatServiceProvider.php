@@ -14,6 +14,7 @@ use Asignua\FilamentChat\Repositories\ConversationRepository;
 use Asignua\FilamentChat\Repositories\MessageRepository;
 use Asignua\FilamentChat\Repositories\ReactionRepository;
 use Asignua\FilamentChat\Services\ChatService;
+use Asignua\FilamentChat\Support\AgentProfiles;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
@@ -64,6 +65,8 @@ class FilamentChatServiceProvider extends PackageServiceProvider
         $this->app->singleton(ChatService::class);
         // The records RecordAccess looked up, for one request (fresh per Octane request and queued job).
         $this->app->scoped(RecordAccess::class);
+        // The agent profiles the resolver answered, for one request: a renamed agent reaches a long-lived worker.
+        $this->app->scoped(AgentProfiles::class);
     }
 
     public function packageBooted(): void

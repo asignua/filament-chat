@@ -117,9 +117,6 @@ final class ChatManager
     /** @var (Closure(string, AgentAuthor): ?AgentAuthor)|null */
     private ?Closure $agentProfile = null;
 
-    /** @var array<string, AgentAuthor|null> agent key → the resolver's answer (null: keep each message's own), for this manager's lifetime */
-    private array $agentProfiles = [];
-
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -344,26 +341,28 @@ final class ChatManager
     public function agentProfileUsing(?Closure $resolver): void
     {
         $this->agentProfile = $resolver;
-        $this->agentProfiles = [];
+        app(AgentProfiles::class)->flush();
     }
 
     /**
      * An agent message's author as shown now ({@see agentProfileUsing()}): the resolver's answer with the snapshot's
-     * key, or the snapshot. Asked once per key.
+     * key, or the snapshot. Asked once per key per request or queued job ({@see AgentProfiles}).
      */
     public function agentProfile(AgentAuthor $snapshot): AgentAuthor
     {
-        if (!array_key_exists($snapshot->key, $this->agentProfiles)) {
+        $profiles = app(AgentProfiles::class);
+
+        if (!$profiles->has($snapshot->key)) {
             $answer = $this->agentProfile !== null ? ($this->agentProfile)($snapshot->key, $snapshot) : null;
 
             if ($answer !== null && $answer->key !== $snapshot->key) {
                 $answer = new AgentAuthor($snapshot->key, $answer->name, $answer->avatar);
             }
 
-            $this->agentProfiles[$snapshot->key] = $answer;
+            $profiles->put($snapshot->key, $answer);
         }
 
-        return $this->agentProfiles[$snapshot->key] ?? $snapshot;
+        return $profiles->get($snapshot->key) ?? $snapshot;
     }
 
     /**

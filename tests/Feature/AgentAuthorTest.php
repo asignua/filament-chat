@@ -83,6 +83,13 @@ class AgentAuthorTest extends TestCase
         $this->assertNull((new AgentAuthor('triage', 'Triage'))->avatar);
     }
 
+    public function test_an_empty_avatar_means_initials(): void
+    {
+        $this->assertNull((new AgentAuthor('triage', 'Triage', ''))->avatar);
+        $this->assertNull((new AgentAuthor('triage', 'Triage', '  '))->avatar);
+        $this->assertNull(AgentAuthor::fromArray(['key' => 'triage', 'name' => 'Triage', 'avatar' => ''])?->avatar);
+    }
+
     public function test_from_array_ignores_garbage(): void
     {
         $this->assertNull(AgentAuthor::fromArray(null));
@@ -139,6 +146,25 @@ class AgentAuthorTest extends TestCase
         }
 
         $this->assertSame(2, $calls);
+    }
+
+    public function test_the_profile_memo_lasts_one_request_not_the_process(): void
+    {
+        $conversation = $this->group($this->user(), 'Team', $this->user());
+        $message = $this->agentMessage($conversation->id, 'triage');
+        $name = 'Triage v2';
+        app(ChatManager::class)->agentProfileUsing(function (string $key) use (&$name): AgentAuthor {
+            return new AgentAuthor($key, $name);
+        });
+
+        $this->assertSame('Triage v2', $message->authorName());
+
+        $name = 'Triage v3';
+        $this->assertSame('Triage v2', $message->authorName());
+
+        app()->forgetScopedInstances();
+
+        $this->assertSame('Triage v3', $message->authorName());
     }
 
     public function test_a_renamed_agent_keeps_each_message_s_own_snapshot_without_a_resolver_answer(): void
