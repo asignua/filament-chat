@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Services;
 
+use Asignua\FilamentChat\Data\AgentAuthor;
 use Asignua\FilamentChat\Data\GroupData;
 use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Enums\Reaction;
@@ -199,6 +200,75 @@ class ChatService
         );
 
         $this->ring($conversation, $message, null, $members, [], $notify, true);
+
+        DB::afterCommit(static fn () => MessageSent::dispatch($message));
+
+        return $message;
+    }
+
+    /**
+     * A message from code under an agent identity — a bot, an assistant, an integration — with no user account behind it:
+     * `user_id` is null and the message carries the agent's key, name and avatar (`agent`). It has the side effects of a
+     * person's message: counts as unread for every active member, rings them like any first unread message (muted ones
+     * excepted), rings the members it mentions by name (even muted ones), may answer a message of the conversation
+     * (`$data->replyTo`) and is broadcast to all members. The code is trusted: only the tenant is checked — no membership,
+     * posting rule or limit — and nobody joins or has anything marked read by it. Needs the
+     * `add_agent_to_filament_chat_messages` migration.
+     *
+     * `$inTransaction` runs right after the message is stored, in the same transaction, before anyone hears of it — an
+     * add-on stores its own rows there (Chat Pro: files, a link), and a throw rolls the message back.
+     *
+     * @param (Closure(Message): void)|null $inTransaction
+     *
+     * @throws LogicException           without the migration
+     * @throws InvalidArgumentException for another tenant's conversation or an empty message
+     */
+    public function sendAsAgent(Conversation $conversation, AgentAuthor $agent, MessageData $data, ?Closure $inTransaction = null): Message
+    {
+        if (!ChatConfig::agentMessagesAvailable()) {
+            throw new LogicException('Agent messages need the add_agent_to_filament_chat_messages migration (php artisan filament-chat:install).');
+        }
+
+        $this->ensureInTenant($conversation);
+
+        $mentions = [];
+
+        if (ChatConfig::mentions() && str_contains($data->body, '@')) {
+            $people = [];
+
+            foreach ($this->conversations->activeMembers($conversation) as $member) {
+                $people[$member->getKey()] = ChatUsers::name($member);
+            }
+
+            $mentions = Mentions::find($data->body, $people);
+        }
+
+        // Only a message of this very conversation can be answered.
+        $replyTo = ChatConfig::replies() && $data->replyTo !== null
+            ? $this->messages->findInConversation($conversation, $data->replyTo)
+            : null;
+
+        $message = DB::transaction(function () use ($conversation, $agent, $data, $mentions, $replyTo, $inTransaction): Message {
+            $message = $this->messages->create($conversation, null, $data, $mentions, $replyTo?->id, $agent);
+
+            if ($inTransaction !== null) {
+                $inTransaction($message);
+            }
+
+            $this->conversations->touchLastMessage($conversation, $message);
+
+            return $message;
+        });
+
+        $members = $this->conversations->activeMembers($conversation);
+
+        $this->broadcast(
+            $conversation,
+            array_values(RecordAccess::filter($conversation, $members, RecordAccess::LIST)->map(fn (Model $member): string => ChatUsers::broadcastKey($member))->all()),
+            $message,
+        );
+
+        $this->ring($conversation, $message, null, $members, $mentions, true, true, true);
 
         DB::afterCommit(static fn () => MessageSent::dispatch($message));
 

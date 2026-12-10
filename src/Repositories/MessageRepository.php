@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Repositories;
 
+use Asignua\FilamentChat\Data\AgentAuthor;
 use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
@@ -27,15 +28,16 @@ class MessageRepository
 {
     /**
      * @param list<int|string> $mentions
+     * @param Model|null       $author   null for an agent message ($agent is set then)
      */
-    public function create(Conversation $conversation, Model $author, MessageData $data, array $mentions = [], ?int $replyToId = null): Message
+    public function create(Conversation $conversation, ?Model $author, MessageData $data, array $mentions = [], ?int $replyToId = null, ?AgentAuthor $agent = null): Message
     {
         $body = $this->validBody($data->body, $data->referenceType !== null || $data->allowEmpty);
 
         $model = ChatConfig::messageModel();
         $message = new $model;
         $message->conversation_id = $conversation->id;
-        $message->user_id = $author->getKey();
+        $message->user_id = $author?->getKey();
         $message->body = $body;
         $message->reference_type = $data->referenceType;
         $message->reference_id = $data->referenceId;
@@ -44,6 +46,10 @@ class MessageRepository
         // Assigned only when set: before the reply migration the column does not exist.
         if ($replyToId !== null) {
             $message->reply_to_id = $replyToId;
+        }
+        // Assigned only when set: before the agent migration the column does not exist.
+        if ($agent !== null) {
+            $message->agent = $agent->toArray();
         }
         $message->save();
 

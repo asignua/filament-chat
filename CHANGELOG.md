@@ -4,7 +4,7 @@ All notable changes to `asignua/filament-chat` are documented here.
 
 ## Unreleased
 
-- New: agent messages — a message from code under an agent identity (key, name, avatar) with no user account: optional migration `add_agent_to_filament_chat_messages` (a nullable `agent` JSON column), `Asignua\FilamentChat\Data\AgentAuthor`, `Message::isAgent()`, `agent()`, `authorKey()`, and `ChatManager::agentProfileUsing()` to keep an agent's current name and avatar. The public API to send them comes with Chat Pro.
+- New: agent messages — a message from code under an agent identity (key, name, avatar) with no user account: optional migration `add_agent_to_filament_chat_messages` (a nullable `agent` JSON column), `Asignua\FilamentChat\Data\AgentAuthor`, `Message::isAgent()`, `agent()`, `authorKey()`, and `ChatManager::agentProfileUsing()` to keep an agent's current name and avatar. `ChatService::sendAsAgent()` posts one with the side effects of a person's message (unread, bells, mentions, replies, broadcast). The public API comes with Chat Pro.
 
 ## v1.22.1 - 2026-12-08
 
