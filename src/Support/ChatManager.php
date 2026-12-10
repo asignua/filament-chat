@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentChat\Support;
 
+use Asignua\FilamentChat\Data\AgentAuthor;
 use Asignua\FilamentChat\Enums\ChatHook;
 use Asignua\FilamentChat\FilamentChatPlugin;
 use Asignua\FilamentChat\Models\Conversation;
@@ -62,6 +63,9 @@ final class ChatManager
     /** Whether the messages table has `system` (1.16); null — not yet checked. */
     public ?bool $systemColumn = null;
 
+    /** Whether the messages table has `agent` (1.23); null — not yet checked. */
+    public ?bool $agentColumn = null;
+
     /** Whether the participants table has `last_read_at` (see ChatConfig::readTimeAvailable()); null — not yet. */
     public ?bool $readTimeColumn = null;
 
@@ -109,6 +113,12 @@ final class ChatManager
 
     /** @var (Closure(Message, string): string)|null */
     private ?Closure $systemPreview = null;
+
+    /** @var (Closure(string, AgentAuthor): ?AgentAuthor)|null */
+    private ?Closure $agentProfile = null;
+
+    /** @var array<string, AgentAuthor> agent key → its profile, for this manager's lifetime */
+    private array $agentProfiles = [];
 
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
@@ -322,6 +332,38 @@ final class ChatManager
     public function systemPreviewUsing(?Closure $preview): void
     {
         $this->systemPreview = $preview;
+    }
+
+    /**
+     * An add-on (Chat Pro) lets the host keep an agent's current name and avatar: the closure gets the key and the
+     * identity stored on the message and returns a fresh one, or null to keep the stored one. The key cannot change.
+     * Setting it clears what was already asked.
+     *
+     * @param (Closure(string, AgentAuthor): ?AgentAuthor)|null $resolver
+     */
+    public function agentProfileUsing(?Closure $resolver): void
+    {
+        $this->agentProfile = $resolver;
+        $this->agentProfiles = [];
+    }
+
+    /**
+     * An agent message's author as shown now ({@see agentProfileUsing()}): the resolver's answer with the snapshot's
+     * key, or the snapshot. Asked once per key.
+     */
+    public function agentProfile(AgentAuthor $snapshot): AgentAuthor
+    {
+        if (isset($this->agentProfiles[$snapshot->key])) {
+            return $this->agentProfiles[$snapshot->key];
+        }
+
+        $answer = $this->agentProfile !== null ? ($this->agentProfile)($snapshot->key, $snapshot) : null;
+
+        if ($answer !== null && $answer->key !== $snapshot->key) {
+            $answer = new AgentAuthor($snapshot->key, $answer->name, $answer->avatar);
+        }
+
+        return $this->agentProfiles[$snapshot->key] = $answer ?? $snapshot;
     }
 
     /**

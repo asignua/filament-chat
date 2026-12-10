@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Asignua\FilamentChat\Models;
 
 use Asignua\FilamentChat\Concerns\HasPublicUlid;
+use Asignua\FilamentChat\Data\AgentAuthor;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
@@ -32,6 +33,7 @@ use Illuminate\Support\Str;
  * @property int|null $reply_to_id
  * @property list<int|string>|null $mentions
  * @property array<string, mixed>|null $system a system message: `key` (translation key) and `params`
+ * @property array<string, mixed>|null $agent an agent message's author as it was when sent: `key`, `name`, `avatar`
  * @property CarbonInterface|null $edited_at
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
@@ -56,6 +58,7 @@ class Message extends Model
         return [
             'mentions' => 'array',
             'system' => 'array',
+            'agent' => 'array',
             'edited_at' => 'datetime',
         ];
     }
@@ -114,6 +117,50 @@ class Message extends Model
     }
 
     /**
+     * A message from an agent ({@see AgentAuthor}) — code, not a person: no user, not a system message, the identity on
+     * the row. Read from the loaded attributes, so it is false before the 1.23 migration.
+     */
+    public function isAgent(): bool
+    {
+        return $this->user_id === null && !$this->isSystem() && $this->storedAgent() !== null;
+    }
+
+    /**
+     * The agent behind an agent message as shown now (the host's profile resolver may have refreshed the name and
+     * avatar); null for any other message.
+     */
+    public function agent(): ?AgentAuthor
+    {
+        $stored = $this->isAgent() ? $this->storedAgent() : null;
+
+        return $stored !== null ? app(ChatManager::class)->agentProfile($stored) : null;
+    }
+
+    /**
+     * Who wrote it, as a key that cannot clash between kinds: `u:<user id>`, `a:<agent key>`, `s` (system); null — an
+     * author that is gone.
+     */
+    public function authorKey(): ?string
+    {
+        if ($this->isSystem()) {
+            return 's';
+        }
+
+        $agent = $this->isAgent() ? $this->storedAgent() : null;
+
+        if ($agent !== null) {
+            return 'a:'.$agent->key;
+        }
+
+        return $this->user_id !== null ? 'u:'.$this->user_id : null;
+    }
+
+    private function storedAgent(): ?AgentAuthor
+    {
+        return array_key_exists('agent', $this->getAttributes()) ? AgentAuthor::fromArray($this->agent) : null;
+    }
+
+    /**
      * A system message's text in the current locale — each reader's, when the window or a bell is built for them.
      * Another message: its body.
      */
@@ -138,6 +185,12 @@ class Message extends Model
     {
         if ($this->isSystem()) {
             return __('filament-chat::chat.system_author');
+        }
+
+        $agent = $this->agent();
+
+        if ($agent !== null) {
+            return $agent->name;
         }
 
         return $this->author !== null ? ChatUsers::name($this->author) : __('filament-chat::chat.unknown_user');

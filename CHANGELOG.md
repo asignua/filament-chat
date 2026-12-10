@@ -2,6 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## Unreleased
+
+- New: agent messages — a message from code under an agent identity (key, name, avatar) with no user account: optional migration `add_agent_to_filament_chat_messages` (a nullable `agent` JSON column), `Asignua\FilamentChat\Data\AgentAuthor`, `Message::isAgent()`, `agent()`, `authorKey()`, and `ChatManager::agentProfileUsing()` to keep an agent's current name and avatar. The public API to send them comes with Chat Pro.
+
 ## v1.22.1 - 2026-12-08
 
 - Fix: apps that call `Date::use(CarbonImmutable::class)` got a TypeError when rendering a conversation with a history limit (`MessageRepository::lastUntil()` and `ConversationRepository::historyLimit()`). Date parameters and return types are now `Carbon\CarbonInterface`, model annotations too.

@@ -196,6 +196,23 @@ final class ChatConfig
     }
 
     /**
+     * Whether the messages table has the `agent` column (1.23) — agent messages need it. Checked once per
+     * application instance.
+     */
+    public static function agentMessagesAvailable(): bool
+    {
+        $manager = app(ChatManager::class);
+
+        if ($manager->agentColumn === null) {
+            $model = self::messageModel();
+            $manager->agentColumn = (new $model)->getConnection()->getSchemaBuilder()
+                ->hasColumn(self::table('messages'), 'agent');
+        }
+
+        return $manager->agentColumn;
+    }
+
+    /**
      * Whether the participants table has the `last_read_at` column (1.5). Without it the read pointer moves as
      * before, only the time is not kept. Checked once per application instance.
      */

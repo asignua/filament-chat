@@ -123,6 +123,9 @@ abstract class TestCase extends Orchestra
 
         $system = include __DIR__.'/../database/migrations/add_system_to_filament_chat_messages.php.stub';
         $system->up();
+
+        $agent = include __DIR__.'/../database/migrations/add_agent_to_filament_chat_messages.php.stub';
+        $agent->up();
     }
 
     /**
