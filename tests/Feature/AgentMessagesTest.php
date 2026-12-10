@@ -194,6 +194,7 @@ class AgentMessagesTest extends TestCase
     public function test_in_transaction_throw_rolls_back(): void
     {
         Notification::fake();
+        Event::fake([MessageSent::class, MessageNotified::class]);
         [$ann, $bob] = [$this->user(), $this->user()];
         $group = $this->group($ann, 'Team', $bob);
 
@@ -208,5 +209,10 @@ class AgentMessagesTest extends TestCase
         $this->assertSame(0, Message::query()->count());
         $this->assertNull($group->fresh()->last_message_at);
         Notification::assertNothingSent();
+        Event::assertNotDispatched(MessageSent::class);
+        Event::assertNotDispatched(MessageNotified::class);
+        $repo = app(ConversationRepository::class);
+        $this->assertSame(0, $repo->unreadIn($group, $ann));
+        $this->assertSame(0, $repo->unreadIn($group, $bob));
     }
 }

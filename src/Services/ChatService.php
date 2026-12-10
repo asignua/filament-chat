@@ -234,13 +234,7 @@ class ChatService
         $mentions = [];
 
         if (ChatConfig::mentions() && str_contains($data->body, '@')) {
-            $people = [];
-
-            foreach ($this->conversations->activeMembers($conversation) as $member) {
-                $people[$member->getKey()] = ChatUsers::name($member);
-            }
-
-            $mentions = Mentions::find($data->body, $people);
+            $mentions = Mentions::find($data->body, $this->memberNames($conversation));
         }
 
         // Only a message of this very conversation can be answered.
@@ -497,13 +491,7 @@ class ChatService
             return [];
         }
 
-        $people = [];
-
-        foreach ($this->conversations->activeMembers($conversation) as $member) {
-            if (!Keys::same($member->getKey(), $author->getKey())) {
-                $people[$member->getKey()] = ChatUsers::name($member);
-            }
-        }
+        $people = $this->memberNames($conversation, $author);
 
         foreach (Mentions::handles($body) as $handle) {
             foreach ($this->mentionables($conversation, $author, $handle, self::MENTION_LOOKUP) as $person) {
@@ -512,6 +500,24 @@ class ChatService
         }
 
         return Mentions::find($body, $people);
+    }
+
+    /**
+     * The active members by key => name, except `$except` (the author of the message).
+     *
+     * @return array<int|string, string>
+     */
+    private function memberNames(Conversation $conversation, ?Model $except = null): array
+    {
+        $people = [];
+
+        foreach ($this->conversations->activeMembers($conversation) as $member) {
+            if ($except === null || !Keys::same($member->getKey(), $except->getKey())) {
+                $people[$member->getKey()] = ChatUsers::name($member);
+            }
+        }
+
+        return $people;
     }
 
     /**
