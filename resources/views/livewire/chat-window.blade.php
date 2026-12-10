@@ -139,7 +139,9 @@
                             <span class="flex items-center justify-between gap-2">
                                 <span dir="auto" class="truncate text-xs text-gray-500 dark:text-gray-400">
                                     @if ($last)
-                                        @if ($item->isMultiParty() && $last->author)
+                                        @if ($last->isAgent())
+                                            {{ $last->authorName() }}:
+                                        @elseif ($item->isMultiParty() && $last->author)
                                             {{ $last->author->is($me) ? __('filament-chat::chat.you') : ChatUsers::name($last->author) }}:
                                         @endif
                                         {{ $lastGone ? __('filament-chat::chat.message_deleted') : $last->preview(80) }}
@@ -306,10 +308,13 @@
                     @php
                         $messageDay = ChatTime::date($message->created_at);
                         $mine = $me !== null && Keys::same($message->user_id, $me->getKey());
-                        $showAuthor = !$mine && $current->isMultiParty() && (!Keys::same($prevAuthor, $message->user_id) || $day !== $messageDay);
+                        $agent = $message->agent();
+                        $named = $current->isMultiParty() || $agent !== null;
+                        $authorKey = $message->authorKey();
+                        $showAuthor = !$mine && $named && ($prevAuthor !== $authorKey || $day !== $messageDay);
                         $next = $messages[$loop->index + 1] ?? null;
-                        $lastInSeries = $next === null || !Keys::same($next->user_id, $message->user_id) || ChatTime::date($next->created_at) !== $messageDay;
-                        $withAvatar = $avatarsOn && $current->isMultiParty() && !$mine;
+                        $lastInSeries = $next === null || $next->authorKey() !== $authorKey || ChatTime::date($next->created_at) !== $messageDay;
+                        $withAvatar = $avatarsOn && $named && !$mine;
                         $gone = isset($tombstones[$message->id]);
                         $reference = $gone ? null : ($messageReferences[$message->id] ?? null);
                     @endphp
@@ -351,6 +356,7 @@
                     <div
                         wire:key="msg-{{ $message->ulid }}"
                         id="fchat-msg-{{ $message->ulid }}"
+                        @if ($agent) data-fchat-agent="{{ $agent->key }}" @endif
                         x-data="{ picker: false }"
                         {{-- relative: the reaction picker is anchored to the row on the bubble's side, so it never leaves the window. --}}
                         @class(['group/msg relative flex items-center gap-1', 'flex-row-reverse' => $mine])
@@ -362,7 +368,13 @@
                                 <div class="flex max-w-full items-end gap-1">
                                     <div class="size-7 shrink-0 self-end">
                                         @if ($lastInSeries)
-                                            @if ($avatars[$message->user_id] ?? null)
+                                            @if ($agent)
+                                                @if ($agent->avatar)
+                                                    <img data-fchat-avatar src="{{ $agent->avatar }}" alt="" class="size-7 rounded-full object-cover" loading="lazy" />
+                                                @else
+                                                    <span class="fchat-group-avatar fi-color-{{ $color }} flex size-7 items-center justify-center rounded-full text-[0.65rem] font-semibold">{{ $agent->initial() }}</span>
+                                                @endif
+                                            @elseif ($avatars[$message->user_id] ?? null)
                                                 <img data-fchat-avatar src="{{ $avatars[$message->user_id] }}" alt="" class="size-7 rounded-full object-cover" loading="lazy" />
                                             @else
                                                 {{-- ->avatarUsing() returned null, or the author's account is gone: initials, no network request. --}}
@@ -383,7 +395,7 @@
                             >
                                 @if ($showAuthor)
                                     <div class="fchat-author fi-color-{{ $color }} mb-0.5 text-xs font-semibold">
-                                        {{ $message->author ? ChatUsers::name($message->author) : __('filament-chat::chat.unknown_user') }}
+                                        {{ $message->authorName() }}
                                     </div>
                                 @endif
                                 @if ($quotesOn && $message->reply_to_id !== null)
@@ -407,7 +419,7 @@
                                         ])
                                     >
                                         <span dir="auto" @class(['block truncate font-semibold', 'fchat-quote-author' => !$mine])>
-                                            {{ $original?->author ? ChatUsers::name($original->author) : __('filament-chat::chat.unknown_user') }}
+                                            {{ $original?->authorName() ?? __('filament-chat::chat.unknown_user') }}
                                         </span>
                                         <span dir="auto" class="block truncate opacity-80">{{ $originalGone ? __('filament-chat::chat.message_deleted') : ($original?->preview(100) ?? __('filament-chat::chat.reply_unknown')) }}</span>
                                     </button>
@@ -524,7 +536,7 @@
                             </div>
                         @endif
                     </div>
-                    @php $prevAuthor = $message->user_id; @endphp
+                    @php $prevAuthor = $authorKey; @endphp
                 @empty
                     {{-- A record conversation's empty feed is the add-on's (its hook says who will read it). --}}
                     @unless ($current->isRecord())
@@ -544,7 +556,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="text-primary-600 dark:text-primary-400">
                                     {{ __('filament-chat::chat.replying_to') }}
-                                    <span class="font-semibold">{{ $replying->author ? ChatUsers::name($replying->author) : __('filament-chat::chat.unknown_user') }}</span>
+                                    <span class="font-semibold">{{ $replying->authorName() }}</span>
                                 </div>
                                 <div dir="auto" class="truncate text-gray-500 dark:text-gray-400">{{ $replying->preview(100) }}</div>
                             </div>

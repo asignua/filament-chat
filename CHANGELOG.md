@@ -2,9 +2,10 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
-## Unreleased
+## v1.23.0 - unreleased
 
-- New: agent messages — a message from code under an agent identity (key, name, avatar) with no user account: optional migration `add_agent_to_filament_chat_messages` (a nullable `agent` JSON column), `Asignua\FilamentChat\Data\AgentAuthor`, `Message::isAgent()`, `agent()`, `authorKey()`, and `ChatManager::agentProfileUsing()` to keep an agent's current name and avatar. `ChatService::sendAsAgent()` posts one with the side effects of a person's message (unread, bells, mentions, replies, broadcast). The public API comes with Chat Pro.
+- New: agent messages — code can post under an agent identity (key, name, avatar) with no user account, and the chat window shows it exactly like a person's message: name, avatar, series, quote, "replying to" bar and the conversation list's preview; in a direct conversation only the agent is named, the person is not. `ChatService::sendAsAgent()` posts one with the side effects of a person's message (unread, bells, mentions, replies, broadcast); the `add_agent_to_filament_chat_messages` migration adds a nullable `agent` JSON column (run `php artisan filament-chat:install`); `ChatManager::agentProfileUsing()` is the seam for add-ons to keep an agent's current name and avatar; `Message::isAgent()`, `agent()`, `authorKey()`, and `Asignua\FilamentChat\Data\AgentAuthor`. A row carries `data-fchat-agent="key"` for your CSS. The public API comes with Chat Pro.
+- Upgrading: Composer bump; run `php artisan filament-chat:install` only if you want agent messages.
 
 ## v1.22.1 - 2026-12-08
 
