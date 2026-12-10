@@ -56,11 +56,14 @@ class AgentMessagesRenderingTest extends TestCase
         $this->agentSend($group, $this->triage(null));
         $this->actingAs($ann);
 
-        Livewire::test(ChatWindow::class)
+        $html = Livewire::test(ChatWindow::class)
             ->call('open', $group->ulid)
             ->assertSee('Triage agent')
             ->assertDontSeeHtml('<img data-fchat-avatar')
-            ->assertSeeHtml('fchat-group-avatar');
+            ->assertSeeHtml('fchat-group-avatar')
+            ->html();
+
+        $this->assertMatchesRegularExpression('/fchat-group-avatar[^>]*>\s*T\s*<\/span>/', $this->plain($html));
     }
 
     public function test_in_a_direct_conversation_the_agent_is_named_but_the_person_is_not(): void
@@ -116,6 +119,22 @@ class AgentMessagesRenderingTest extends TestCase
         $this->assertSame(2, substr_count($html, 'fchat-author fi-color'));
     }
 
+    public function test_two_deleted_account_messages_in_a_row_each_get_an_unknown_user_line(): void
+    {
+        $ann = $this->user(['name' => 'Ann']);
+        $bob = $this->user(['name' => 'Bob']);
+        $group = $this->group($ann, 'Team', $bob);
+        $this->send($group, $bob, 'One');
+        $this->send($group, $bob, 'Two');
+        Message::query()->update(['user_id' => null]);
+        $this->actingAs($ann);
+
+        $html = Livewire::test(ChatWindow::class)->call('open', $group->ulid)->html();
+
+        $this->assertSame(2, substr_count($this->plain($html), __('filament-chat::chat.unknown_user')));
+        $this->assertSame(2, substr_count($html, 'fchat-author fi-color'));
+    }
+
     public function test_two_agents_in_a_row_are_two_series(): void
     {
         $ann = $this->user(['name' => 'Ann']);
@@ -124,10 +143,13 @@ class AgentMessagesRenderingTest extends TestCase
         $this->agentSend($group, new AgentAuthor('claude', 'Claude'));
         $this->actingAs($ann);
 
-        Livewire::test(ChatWindow::class)
+        $html = Livewire::test(ChatWindow::class)
             ->call('open', $group->ulid)
             ->assertSee('Triage agent')
-            ->assertSee('Claude');
+            ->assertSee('Claude')
+            ->html();
+
+        $this->assertSame(2, substr_count($html, 'fchat-author fi-color'));
     }
 
     public function test_replying_to_an_agent_message_names_the_agent(): void

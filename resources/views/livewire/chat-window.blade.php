@@ -311,9 +311,9 @@
                         $agent = $message->agent();
                         $named = $current->isMultiParty() || $agent !== null;
                         $authorKey = $message->authorKey();
-                        $showAuthor = !$mine && $named && ($prevAuthor !== $authorKey || $day !== $messageDay);
+                        $showAuthor = !$mine && $named && ($authorKey === null || $prevAuthor !== $authorKey || $day !== $messageDay);
                         $next = $messages[$loop->index + 1] ?? null;
-                        $lastInSeries = $next === null || $next->authorKey() !== $authorKey || ChatTime::date($next->created_at) !== $messageDay;
+                        $lastInSeries = $next === null || $authorKey === null || $next->authorKey() !== $authorKey || ChatTime::date($next->created_at) !== $messageDay;
                         $withAvatar = $avatarsOn && $named && !$mine;
                         $gone = isset($tombstones[$message->id]);
                         $reference = $gone ? null : ($messageReferences[$message->id] ?? null);
