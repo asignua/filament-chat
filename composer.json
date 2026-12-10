@@ -50,6 +50,14 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": false
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "Packagist range has no upper bound; GHSA-5wcm-3v2w-8362 is fixed in 12.68.0 / 13.27.0",
+                    "PKSA-8qx3-n5y5-vvnd": "Packagist range has no upper bound; the File Validation Bypass is fixed in 12.1.1"
+                }
+            }
         }
     },
     "extra": {

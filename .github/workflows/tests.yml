@@ -12,7 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         php: ['8.3', '8.4']
-        laravel: ['12.*', '13.*']
+        # Laravel 12 is paused: Packagist encodes the December 2026 advisories as "<12.76.0|<13.46.0", which Composer
+        # reads as every 12.x, so no 12.x installs. Put '12.*' back once that data is fixed.
+        laravel: ['13.*']
         user-key: ['int']
         include:
           - php: '8.4'
