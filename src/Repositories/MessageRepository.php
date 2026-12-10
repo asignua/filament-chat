@@ -47,6 +47,7 @@ class MessageRepository
         if ($replyToId !== null) {
             $message->reply_to_id = $replyToId;
         }
+
         // Assigned only when set: before the agent migration the column does not exist.
         if ($agent !== null) {
             $message->agent = $agent->toArray();

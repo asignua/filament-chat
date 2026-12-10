@@ -29,7 +29,9 @@ class AgentMessagesRenderingTest extends TestCase
         return new AgentAuthor('triage', 'Triage agent', $avatar);
     }
 
-    /** The markup without Livewire's block comments, so a text search is not split by them. */
+    /**
+     * The markup without Livewire's block comments, so a text search is not split by them.
+     */
     private function plain(string $html): string
     {
         return (string) preg_replace('/<!--.*?-->/s', '', $html);

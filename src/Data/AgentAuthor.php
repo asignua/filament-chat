@@ -17,8 +17,8 @@ final readonly class AgentAuthor
     public ?string $avatar;
 
     /**
-     * @param string $key lower-case letters, digits, `_`, `.`, `-`; up to 64, starts with a letter or a digit
-     * @param string $name 1–255 characters once trimmed
+     * @param string      $key    lower-case letters, digits, `_`, `.`, `-`; up to 64, starts with a letter or a digit
+     * @param string      $name   1–255 characters once trimmed
      * @param string|null $avatar an http(s) URL, or an app path starting with a single `/`; up to 2048 characters; empty means initials
      *
      * @throws InvalidArgumentException
