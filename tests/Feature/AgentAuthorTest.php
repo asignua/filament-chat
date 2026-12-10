@@ -60,6 +60,7 @@ class AgentAuthorTest extends TestCase
         return [
             'javascript' => ['javascript:alert(1)'],
             'protocol relative' => ['//evil.example/x.png'],
+            'backslash' => ['/\\evil.example/x.png'],
             'data' => ['data:image/png;base64,AA'],
             'ftp' => ['ftp://x'],
             'relative' => ['relative.png'],
@@ -140,6 +141,20 @@ class AgentAuthorTest extends TestCase
         $this->assertSame(2, $calls);
     }
 
+    public function test_a_renamed_agent_keeps_each_message_s_own_snapshot_without_a_resolver_answer(): void
+    {
+        $conversation = $this->group($this->user(), 'Team', $this->user());
+
+        foreach ([false, true] as $withResolver) {
+            app(ChatManager::class)->agentProfileUsing($withResolver ? fn (): ?AgentAuthor => null : null);
+            $old = $this->agentMessage($conversation->id, 'triage', 'Old name');
+            $new = $this->agentMessage($conversation->id, 'triage', 'New name');
+
+            $this->assertSame('Old name', $old->authorName());
+            $this->assertSame('New name', $new->authorName());
+        }
+    }
+
     public function test_the_resolver_cannot_change_the_key(): void
     {
         $conversation = $this->group($this->user(), 'Team', $this->user());
@@ -164,14 +179,14 @@ class AgentAuthorTest extends TestCase
         $this->assertFalse(Message::query()->findOrFail($message->id)->isAgent());
     }
 
-    private function agentMessage(int $conversationId, string $key): Message
+    private function agentMessage(int $conversationId, string $key, string $name = 'Triage agent'): Message
     {
         $message = new Message;
         $message->forceFill([
             'conversation_id' => $conversationId,
             'user_id' => null,
             'body' => 'Hello from '.$key,
-            'agent' => ['key' => $key, 'name' => 'Triage agent', 'avatar' => 'https://cdn.example/t.png'],
+            'agent' => ['key' => $key, 'name' => $name, 'avatar' => 'https://cdn.example/t.png'],
         ])->save();
 
         return $message;

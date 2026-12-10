@@ -122,7 +122,7 @@ class Message extends Model
      */
     public function isAgent(): bool
     {
-        return $this->user_id === null && !$this->isSystem() && $this->storedAgent() !== null;
+        return $this->storedAgentOfAgentMessage() !== null;
     }
 
     /**
@@ -131,7 +131,7 @@ class Message extends Model
      */
     public function agent(): ?AgentAuthor
     {
-        $stored = $this->isAgent() ? $this->storedAgent() : null;
+        $stored = $this->storedAgentOfAgentMessage();
 
         return $stored !== null ? app(ChatManager::class)->agentProfile($stored) : null;
     }
@@ -146,13 +146,18 @@ class Message extends Model
             return 's';
         }
 
-        $agent = $this->isAgent() ? $this->storedAgent() : null;
+        $agent = $this->storedAgentOfAgentMessage();
 
         if ($agent !== null) {
             return 'a:'.$agent->key;
         }
 
         return $this->user_id !== null ? 'u:'.$this->user_id : null;
+    }
+
+    private function storedAgentOfAgentMessage(): ?AgentAuthor
+    {
+        return $this->user_id === null && !$this->isSystem() ? $this->storedAgent() : null;
     }
 
     private function storedAgent(): ?AgentAuthor

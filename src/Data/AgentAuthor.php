@@ -35,7 +35,7 @@ final readonly class AgentAuthor
 
         if ($avatar !== null && (
             strlen($avatar) > 2048
-            || preg_match('#\A(?:https?://\S+|/(?!/)\S*)\z#i', $avatar) !== 1
+            || preg_match('#\A(?:https?://\S+|/(?![/\\\\])\S*)\z#i', $avatar) !== 1
         )) {
             throw new InvalidArgumentException('An agent avatar is an http(s) URL or an app path starting with a single "/", up to 2048 characters.');
         }

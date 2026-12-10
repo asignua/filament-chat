@@ -117,7 +117,7 @@ final class ChatManager
     /** @var (Closure(string, AgentAuthor): ?AgentAuthor)|null */
     private ?Closure $agentProfile = null;
 
-    /** @var array<string, AgentAuthor> agent key → its profile, for this manager's lifetime */
+    /** @var array<string, AgentAuthor|null> agent key → the resolver's answer (null: keep each message's own), for this manager's lifetime */
     private array $agentProfiles = [];
 
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
@@ -353,17 +353,17 @@ final class ChatManager
      */
     public function agentProfile(AgentAuthor $snapshot): AgentAuthor
     {
-        if (isset($this->agentProfiles[$snapshot->key])) {
-            return $this->agentProfiles[$snapshot->key];
+        if (!array_key_exists($snapshot->key, $this->agentProfiles)) {
+            $answer = $this->agentProfile !== null ? ($this->agentProfile)($snapshot->key, $snapshot) : null;
+
+            if ($answer !== null && $answer->key !== $snapshot->key) {
+                $answer = new AgentAuthor($snapshot->key, $answer->name, $answer->avatar);
+            }
+
+            $this->agentProfiles[$snapshot->key] = $answer;
         }
 
-        $answer = $this->agentProfile !== null ? ($this->agentProfile)($snapshot->key, $snapshot) : null;
-
-        if ($answer !== null && $answer->key !== $snapshot->key) {
-            $answer = new AgentAuthor($snapshot->key, $answer->name, $answer->avatar);
-        }
-
-        return $this->agentProfiles[$snapshot->key] = $answer ?? $snapshot;
+        return $this->agentProfiles[$snapshot->key] ?? $snapshot;
     }
 
     /**
