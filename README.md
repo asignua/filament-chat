@@ -74,7 +74,7 @@ Chat Pro is an add-on: it requires the free package and builds on its extension 
 
 The Chat page — conversations, reactions, read receipts and record cards:
 
-![The Chat page](https://raw.githubusercontent.com/asignua/filament-chat/v1.7.0/art/chat-page.jpg)
+![The Chat page: a list of conversations and a group chat with replies, reactions and a linked customer record](https://raw.githubusercontent.com/asignua/filament-chat/v1.7.0/art/chat-page.jpg)
 
 The slide-over pinned next to a record page, with "Attach current":
 
