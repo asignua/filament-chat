@@ -11,6 +11,7 @@ use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Models\Participant;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
 use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\PanelScope;
@@ -663,6 +664,10 @@ class ConversationRepository
             ->where(fn (QueryBuilder $query): QueryBuilder => $query
                 ->whereNull('p.last_read_message_id')
                 ->orWhereColumn('m.id', '>', 'p.last_read_message_id'));
+
+        if (app(ChatManager::class)->agentMessagesLeftOutOfUnread()) {
+            $query->whereNull('m.agent');
+        }
 
         $denied = $excludeDenied ? RecordAccess::deniedIds($user, RecordAccess::LIST) : [];
 

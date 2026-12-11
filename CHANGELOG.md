@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.24.0 - 2026-12-11
+
+- New seam for add-ons: `ChatManager::countAgentMessagesAsUnread(bool|Closure)`. Off, agent messages are left out of the unread counters and badges and of the «new messages» line, and ring nobody about a new message (bell, toast, `filament-chat-incoming` reports them muted, `MessageNotified` without them, no `alsoNotifyUsing()` people). A mention by an agent still rings. On by default, so nothing changes.
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.23.0 - 2026-12-10
 
 - New: agent messages, a seam for add-ons (the public API comes with Chat Pro). `ChatService::sendAsAgent()` posts under an agent identity (`Asignua\FilamentChat\Data\AgentAuthor`: key, name, avatar) with no user account and the side effects of a person's message: unread, bells, mentions, replies, broadcast. The window shows it like a person's message (name, avatar or initials, series, quote, "replying to" bar, list preview), in a direct conversation too. Rows carry `data-fchat-agent="key"`. `ChatManager::agentProfileUsing()` lets an add-on supply an agent's current name and avatar; `Message::isAgent()`, `agent()`, `authorKey()`.

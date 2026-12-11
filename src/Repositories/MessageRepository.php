@@ -9,6 +9,7 @@ use Asignua\FilamentChat\Data\MessageData;
 use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Models\Message;
 use Asignua\FilamentChat\Support\ChatConfig;
+use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\Keys;
 use Carbon\CarbonInterface;
 use Closure;
@@ -205,6 +206,7 @@ class MessageRepository
             ->where(fn (Builder $query): Builder => $query->whereNull('user_id')->orWhere('user_id', '!=', $reader->getKey()))
             ->when($after !== null, fn (Builder $query): Builder => $query->where('id', '>', $after))
             ->when($until !== null, fn (Builder $query): Builder => $query->where('created_at', '<=', $until))
+            ->when(app(ChatManager::class)->agentMessagesLeftOutOfUnread(), fn (Builder $query): Builder => $query->whereNull('agent'))
             ->orderBy('id')
             ->first();
     }

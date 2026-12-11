@@ -117,6 +117,9 @@ final class ChatManager
     /** @var (Closure(string, AgentAuthor): ?AgentAuthor)|null */
     private ?Closure $agentProfile = null;
 
+    /** @var bool|(Closure(): bool) */
+    private bool|Closure $agentMessagesUnread = true;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -342,6 +345,33 @@ final class ChatManager
     {
         $this->agentProfile = $resolver;
         app(AgentProfiles::class)->flush();
+    }
+
+    /**
+     * An add-on (Chat Pro) leaves agent messages ({@see \Asignua\FilamentChat\Services\ChatService::sendAsAgent()})
+     * out of what is unread: false — they are not counted in any unread counter or badge, start no «new messages» line,
+     * ring no bell, toast or other news for a new message (nor the extra people of {@see alsoNotifyUsing()}). A mention
+     * by an agent still rings the person mentioned. A closure is asked each time (an add-on's config may change).
+     * Installation-wide; on by default.
+     *
+     * @param bool|(Closure(): bool) $condition
+     */
+    public function countAgentMessagesAsUnread(bool|Closure $condition = true): void
+    {
+        $this->agentMessagesUnread = $condition;
+    }
+
+    public function agentMessagesCountAsUnread(): bool
+    {
+        return $this->agentMessagesUnread instanceof Closure ? (bool) ($this->agentMessagesUnread)() : $this->agentMessagesUnread;
+    }
+
+    /**
+     * Whether agent messages must be left out of unread queries now: the add-on said so and the `agent` column exists.
+     */
+    public function agentMessagesLeftOutOfUnread(): bool
+    {
+        return !$this->agentMessagesCountAsUnread() && ChatConfig::agentMessagesAvailable();
     }
 
     /**

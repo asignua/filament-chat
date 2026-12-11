@@ -213,7 +213,8 @@ class ChatService
      * excepted), rings the members it mentions by name (even muted ones), may answer a message of the conversation
      * (`$data->replyTo`) and is broadcast to all members. The code is trusted: only the tenant is checked — no membership,
      * posting rule or limit — and nobody joins or has anything marked read by it. Needs the
-     * `add_agent_to_filament_chat_messages` migration.
+     * `add_agent_to_filament_chat_messages` migration. An add-on may leave agent messages out of what is unread
+     * ({@see ChatManager::countAgentMessagesAsUnread()}): then only the members it mentions are rung.
      *
      * `$inTransaction` runs right after the message is stored, in the same transaction, before anyone hears of it — an
      * add-on stores its own rows there (Chat Pro: files, a link), and a throw rolls the message back.
@@ -262,7 +263,9 @@ class ChatService
             $message,
         );
 
-        $this->ring($conversation, $message, null, $members, $mentions, true, true, true);
+        // Left out of what is unread (an add-on's choice): only its mentions ring.
+        $counts = app(ChatManager::class)->agentMessagesCountAsUnread();
+        $this->ring($conversation, $message, null, $members, $mentions, true, $counts, $counts);
 
         DB::afterCommit(static fn () => MessageSent::dispatch($message));
 

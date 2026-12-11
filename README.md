@@ -915,6 +915,10 @@ $chat->renderSystemMessageUsing(fn (Message $message, Conversation $conversation
 // The one line of the list, the toast and the bell for a system message (Markdown made plain, say).
 $chat->systemPreviewUsing(fn (Message $message, string $text): string => strip_tags($text));
 
+// Leave agent messages (sendAsAgent()) out of what is unread: no counters, badges or «new messages» line, no bell or
+// toast for a new message; a mention by an agent still rings. A closure is asked each time. On by default.
+$chat->countAgentMessagesAsUnread(false);
+
 $chat->scopeConversationsByPanel();   // each panel sees the conversations stamped with it (needs the panel migration)
 $chat->allowMultiplePanels();         // lift the one-panel rule; call it before the panels are built
 ```

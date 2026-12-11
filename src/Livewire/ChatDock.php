@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Asignua\FilamentChat\Livewire;
 
 use Asignua\FilamentChat\Livewire\Concerns\RefusesClosedChat;
+use Asignua\FilamentChat\Models\Conversation;
 use Asignua\FilamentChat\Notifications\NewMessageNotification;
 use Asignua\FilamentChat\Pages\Chat;
 use Asignua\FilamentChat\Repositories\ConversationRepository;
@@ -12,6 +13,7 @@ use Asignua\FilamentChat\Repositories\MessageRepository;
 use Asignua\FilamentChat\Support\ChatConfig;
 use Asignua\FilamentChat\Support\ChatManager;
 use Asignua\FilamentChat\Support\ChatUsers;
+use Asignua\FilamentChat\Support\Keys;
 use Asignua\FilamentChat\Support\Presence;
 use Asignua\FilamentChat\Support\Realtime;
 use Asignua\FilamentChat\Support\RecordAccess;
@@ -153,12 +155,15 @@ class ChatDock extends Component
 
         // On the screen: in the open slide-over, or in the Chat page's own window (the counter is quiet there).
         $onScreen = $this->conversation === $ulid && ($this->panelOpen || $this->quiet);
-        $conversation = ChatConfig::mute() || app(ChatManager::class)->recordAccessResolver() !== null || (!$this->quiet && ChatConfig::toasts() && !$onScreen)
+        // An agent message (no author) left out of what is unread is no news, unless it mentions the person.
+        $agentsQuiet = !isset($payload['author']) && app(ChatManager::class)->agentMessagesLeftOutOfUnread();
+        $conversation = ChatConfig::mute() || $agentsQuiet || app(ChatManager::class)->recordAccessResolver() !== null || (!$this->quiet && ChatConfig::toasts() && !$onScreen)
             ? app(ConversationRepository::class)->findByUlid($ulid)
             : null;
         $muted = $conversation !== null && (
             (RecordAccess::decides($conversation) && !RecordAccess::allows($conversation, $user, RecordAccess::NOTIFY))
             || app(ConversationRepository::class)->isMuted($conversation, $user)
+            || ($agentsQuiet && $this->quietAgentMessage($conversation, $messageUlid, $user))
         );
         $this->dispatch(self::EVENT_INCOMING, conversation: $ulid, message: $messageUlid, open: $onScreen, muted: $muted);
 
@@ -215,6 +220,16 @@ class ChatDock extends Component
         return view('filament-chat::livewire.chat-dock', [
             'polling' => ChatConfig::badgePolling(),
         ]);
+    }
+
+    /**
+     * An agent message that does not mention the person — silent while agent messages are left out of what is unread.
+     */
+    private function quietAgentMessage(Conversation $conversation, string $messageUlid, Model $user): bool
+    {
+        $message = app(MessageRepository::class)->findInConversation($conversation, $messageUlid);
+
+        return $message !== null && $message->isAgent() && !Keys::in($user->getKey(), $message->mentionIds());
     }
 
     /**
