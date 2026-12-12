@@ -120,6 +120,9 @@ final class ChatManager
     /** @var bool|(Closure(): bool) */
     private bool|Closure $agentMessagesUnread = true;
 
+    /** @var bool|(Closure(): bool) */
+    private bool|Closure $agentMentionsRing = true;
+
     /** @var array<string, PanelChat> panel id → its chat, in registration order */
     private array $panels = [];
 
@@ -364,6 +367,26 @@ final class ChatManager
     public function agentMessagesCountAsUnread(): bool
     {
         return $this->agentMessagesUnread instanceof Closure ? (bool) ($this->agentMessagesUnread)() : $this->agentMessagesUnread;
+    }
+
+    /**
+     * An add-on (Chat Pro) stops mentions by agents from ringing: false — an agent's "@Name" rings nobody as a mention
+     * (no mention bell, toast, sound or {@see \Asignua\FilamentChat\Events\MessageNotified} `mentioned`, and it no
+     * longer breaks a mute). The mention stays on the message and is highlighted. With agent messages counted as unread
+     * the person is rung as about any message (the first unread one, not in a muted conversation); left out of what is
+     * unread ({@see countAgentMessagesAsUnread()}), agents ring nobody at all. A closure is asked each time.
+     * Installation-wide; on by default.
+     *
+     * @param bool|(Closure(): bool) $condition
+     */
+    public function ringAgentMentions(bool|Closure $condition = true): void
+    {
+        $this->agentMentionsRing = $condition;
+    }
+
+    public function agentMentionsRing(): bool
+    {
+        return $this->agentMentionsRing instanceof Closure ? (bool) ($this->agentMentionsRing)() : $this->agentMentionsRing;
     }
 
     /**

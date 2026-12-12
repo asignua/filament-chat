@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-chat` are documented here.
 
+## v1.25.0 - 2026-12-12
+
+- New seam for add-ons: `ChatManager::ringAgentMentions(bool|Closure)`. Off, a mention by an agent (`sendAsAgent()`) rings nobody as a mention: no mention bell, no `MessageNotified` `mentioned`, the dock reports it muted, and it no longer breaks a mute. The mention stays on the message and is highlighted. With `countAgentMessagesAsUnread(false)` as well, agents ring nobody at all; with agent messages counted as unread, the person mentioned is rung as about any message. On by default, so nothing changes.
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.24.0 - 2026-12-11
 
 - New seam for add-ons: `ChatManager::countAgentMessagesAsUnread(bool|Closure)`. Off, agent messages are left out of the unread counters and badges and of the «new messages» line, and ring nobody about a new message (bell, toast, `filament-chat-incoming` reports them muted, `MessageNotified` without them, no `alsoNotifyUsing()` people). A mention by an agent still rings. On by default, so nothing changes.

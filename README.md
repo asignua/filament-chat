@@ -919,6 +919,10 @@ $chat->systemPreviewUsing(fn (Message $message, string $text): string => strip_t
 // toast for a new message; a mention by an agent still rings. A closure is asked each time. On by default.
 $chat->countAgentMessagesAsUnread(false);
 
+// Stop mentions by agents from ringing: an agent's "@Name" rings nobody as a mention (no mention bell, toast or
+// MessageNotified `mentioned`, no breaking a mute); the name stays highlighted. With the switch above, agents never ring.
+$chat->ringAgentMentions(false);
+
 $chat->scopeConversationsByPanel();   // each panel sees the conversations stamped with it (needs the panel migration)
 $chat->allowMultiplePanels();         // lift the one-panel rule; call it before the panels are built
 ```

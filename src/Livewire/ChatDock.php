@@ -223,13 +223,15 @@ class ChatDock extends Component
     }
 
     /**
-     * An agent message that does not mention the person — silent while agent messages are left out of what is unread.
+     * An agent message that does not mention the person (or whose mentions ring nobody) — silent while agent messages
+     * are left out of what is unread.
      */
     private function quietAgentMessage(Conversation $conversation, string $messageUlid, Model $user): bool
     {
         $message = app(MessageRepository::class)->findInConversation($conversation, $messageUlid);
 
-        return $message !== null && $message->isAgent() && !Keys::in($user->getKey(), $message->mentionIds());
+        return $message !== null && $message->isAgent()
+            && (!app(ChatManager::class)->agentMentionsRing() || !Keys::in($user->getKey(), $message->mentionIds()));
     }
 
     /**
